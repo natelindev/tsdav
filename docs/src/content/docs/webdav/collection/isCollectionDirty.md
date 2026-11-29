@@ -1,6 +1,5 @@
 ---
 title: 'isCollectionDirty'
-sidebar_position: 3
 description: "Check whether a collection has modified objects using CTAG or sync-token."
 ---
 
@@ -19,10 +18,11 @@ const { isDirty, newCtag } = await isCollectionDirty({
 
 ### Arguments
 
-- `collection` **required**, [DAVCollection](../../types/DAVCollection.md) to detect
+- `collection` **required**, [DAVCollection](/types/davcollection/) to detect
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

@@ -197,28 +197,17 @@ describe('fetchCalendarObjects', () => {
     ).rejects.toThrow('calendar must have url before fetchCalendarObjects');
   });
 
-  it('should use useMultiGet=false path (calendarQuery for data)', async () => {
-    mockedCollectionQuery
-      .mockResolvedValueOnce([
-        {
-          href: '/cal/event.ics',
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          raw: '<xml/>',
-          props: { getetag: '"1"' },
-        },
-      ])
-      .mockResolvedValueOnce([
-        {
-          href: '/cal/event.ics',
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          raw: '<xml/>',
-          props: { getetag: '"1"', calendarData: 'BEGIN:VCALENDAR\nEND:VCALENDAR' },
-        },
-      ]);
+  it('should use useMultiGet=false path (single calendarQuery for data)', async () => {
+    mockedCollectionQuery.mockResolvedValueOnce([
+      {
+        href: '/cal/event.ics',
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        raw: '<xml/>',
+        props: { getetag: '"1"', calendarData: 'BEGIN:VCALENDAR\nEND:VCALENDAR' },
+      },
+    ]);
 
     const result = await fetchCalendarObjects({
       calendar: { url: 'http://example.com/cal/' },
@@ -227,8 +216,12 @@ describe('fetchCalendarObjects', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].data).toBe('BEGIN:VCALENDAR\nEND:VCALENDAR');
-    // Two calendarQuery calls (one for hrefs, one for data)
-    expect(mockedCollectionQuery).toHaveBeenCalledTimes(2);
+    // Single calendarQuery call requesting both getetag and calendar-data
+    expect(mockedCollectionQuery).toHaveBeenCalledTimes(1);
+    const body = mockedCollectionQuery.mock.calls[0][0].body as any;
+    expect(body['calendar-query'][`${DAVNamespaceShort.DAV}:prop`]).toHaveProperty(
+      `${DAVNamespaceShort.CALDAV}:calendar-data`,
+    );
   });
 
   it('should return empty array when no calendar objects match urlFilter', async () => {

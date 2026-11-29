@@ -1,6 +1,5 @@
 ---
 title: 'updateCalendarObject'
-sidebar_position: 9
 description: "Update an existing calendar object in CalDAV with optimistic concurrency using ETag."
 ---
 
@@ -23,10 +22,11 @@ const result = updateCalendarObject({
 
 ### Arguments
 
-- `calendarObject` **required**, [DAVCalendarObject](../types/DAVCalendarObject.md) to update
+- `calendarObject` **required**, [DAVCalendarObject](/types/davcalendarobject/) to update
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

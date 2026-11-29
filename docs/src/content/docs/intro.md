@@ -1,10 +1,7 @@
 ---
 title: 'Intro'
-sidebar_position: 1
 description: "Getting started with tsdav: universal WebDAV, CalDAV, and CardDAV client library for TypeScript and JavaScript."
 ---
-
-# Intro
 
 [WEBDAV](https://tools.ietf.org/html/rfc4918), `Web Distributed Authoring and Versioning`, is an extension of the HTTP to allow handling distributed authoring, versioning of various resources.
 
@@ -13,7 +10,7 @@ It's very common to be used for cloud storage(limited support), as well as calen
 ### Cloud provider support status
 
 | Provider name | CalDAV | CardDAV |
-| ------------- | ------ | ------- |
+| :------------ | :----: | :-----: |
 | Apple         | ✅     | ✅      |
 | Google        | ✅     | ✅      |
 | Fastmail      | ✅     | ✅      |
@@ -28,7 +25,7 @@ varies by server; they do not establish general file-storage or collection-manag
 Google, for example, excludes `MKCOL`, `MKCALENDAR`, `COPY`, `MOVE`, `LOCK`, and `UNLOCK` from its
 [CalDAV implementation](https://developers.google.com/workspace/calendar/caldav/v2/guide).
 
-For more information on cloud providers, go to [cloud providers](./cloud%20providers.md) for more information.
+See [Cloud Providers](/cloud-providers/) for provider-specific setup and limitations.
 
 ### Install
 
@@ -70,7 +67,7 @@ tsdav in a server environment, proxying requests through your backend, or using 
 
 For servers that require HTTP Digest, pass `authMethod: 'Digest'` and username/password.
 Browser DAV requests need canonical URLs to avoid opaque redirects; see
-[Digest authentication](./helpers/authHelpers.md#digest-authentication) for configuration
+[Digest authentication](/helpers/authhelpers/#digest-authentication) for configuration
 and runtime requirements.
 
 ### Bun
@@ -176,9 +173,7 @@ import tsdav from 'tsdav';
 
 #### Create Client
 
-By creating a client, you can now use all tsdav methods without supplying authentication header or accounts.
-
-However, you can always pass in custom header or account to override the default for each request.
+By creating a client (see [DAVClient & createDAVClient](/client/)), you can use all `tsdav` methods without repeating authentication headers or account metadata. You can still pass per-call `headers`, `account`, `fetchOptions`, or `fetch` to override defaults for any request.
 
 For Google
 
@@ -204,6 +199,7 @@ const client = await createDAVClient({
   serverUrl: 'https://apidata.googleusercontent.com/caldav/v2/',
   credentials: {
     authorizationCode: 'AUTH_CODE_OBTAINED_FROM_OAUTH_CALLBACK',
+    redirectUrl: 'https://yourdomain.com/oauth-callback',
     tokenUrl: 'https://accounts.google.com/o/oauth2/token',
     clientId: 'YOUR_CLIENT_ID',
     clientSecret: 'YOUR_CLIENT_SECRET',
@@ -232,7 +228,7 @@ Need help generating app-specific passwords? See the
 
 After `v1.1.0`, you have a new way of creating clients.
 
-:::info
+:::note
 
 You need to call `client.login()` with this method before using the functions
 

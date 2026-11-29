@@ -9,7 +9,7 @@ import { fetch } from './fetch';
  */
 export declare const defaultParam: <F extends (...args: any[]) => any>(fn: F, params: Partial<Parameters<F>[0]>) => (...args: Parameters<F>) => ReturnType<F>;
 export declare const getBasicAuthHeaders: (credentials: DAVCredentials) => {
-    authorization?: string;
+    authorization: string;
 };
 export declare const getBearerAuthHeaders: (credentials: DAVCredentials) => {
     authorization?: string;

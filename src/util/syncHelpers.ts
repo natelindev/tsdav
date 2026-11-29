@@ -33,7 +33,13 @@ export const diffDAVObjects = (
     const key = getDAVUrlKey(object.url, baseUrl);
     if (deletedUrls.has(key)) continue;
     const found = remoteByUrl.get(key);
-    if (found && found.etag !== object.etag) updated.push(found);
+    const hasChanged =
+      found != null &&
+      (found.etag !== object.etag ||
+        ((incremental || found.etag == null || object.etag == null) &&
+          found.data !== undefined &&
+          found.data !== object.data));
+    if (hasChanged) updated.push(found);
     else if (found || incremental) unchanged.push(object);
   }
   return { created, updated, deleted, unchanged };

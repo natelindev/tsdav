@@ -1,6 +1,5 @@
 ---
 title: 'syncCollection'
-sidebar_position: 5
 description: "Perform RFC 6578 sync-collection REPORT to retrieve incremental changes."
 ---
 
@@ -27,17 +26,18 @@ const result = await syncCollection({
 ### Arguments
 
 - `url` **required**, target collection url
-- `props` **required**, [ElementCompact](../../types/ElementCompact.md)
+- `props` **required**, [ElementCompact](/types/elementcompact/)
 - `syncLevel` [Indicates the "scope" of the synchronization report request](https://datatracker.ietf.org/doc/html/rfc6578#section-6.3)
 - `syncToken` [The synchronization token provided by the server and returned by the client](https://datatracker.ietf.org/doc/html/rfc6578#section-6.2)
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVResponse](../../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-send sync-collection REPORT to target collection url, parse response xml into array of [DAVResponse](../../types/DAVResponse.md)
+send sync-collection REPORT to target collection url, parse response xml into array of [DAVResponse](/types/davresponse/)

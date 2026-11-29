@@ -18,9 +18,9 @@ export type DAVAccount = {
 
 - `accountType` can be `caldav` or `carddav`
 - `serverUrl` server url of the account
-- `credentials` [DAVCredentials](DAVCredentials.md)
+- `credentials` [DAVCredentials](/types/davcredentials/)
 - `rootUrl` root url of the account
 - `principalUrl` principal resource url
 - `homeUrl` resource home set url
-- `calendars` calendars of the account, will only be populated by [createAccount](../webdav/account/createAccount.md)
-- `addressBooks` addressBooks of the account, will only be populated by [createAccount](../webdav/account/createAccount.md)
+- `calendars` calendars of the account, will only be populated by [createAccount](/webdav/account/createaccount/)
+- `addressBooks` addressBooks of the account, will only be populated by [createAccount](/webdav/account/createaccount/)

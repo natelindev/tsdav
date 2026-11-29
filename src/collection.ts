@@ -29,6 +29,11 @@ import {
 
 const debug = getLogger('tsdav:collection');
 
+/** Match a collection's self-href under both standard RFC 3986 and directory-base resolution. */
+const collectionUrlMatches = (collectionUrl: string, href?: string): boolean =>
+  urlMatches(collectionUrl, href, collectionUrl) ||
+  urlMatches(collectionUrl, href, ensureTrailingSlash(collectionUrl));
+
 const resolveDAVHref = (href: string, baseUrl: string): string => {
   try {
     return new URL(href, ensureTrailingSlash(baseUrl)).href;
@@ -82,7 +87,7 @@ export const collectionQuery = async (params: {
     queryResults.length === 1 &&
     emptyNotFound &&
     emptyNotFound.status === 404 &&
-    urlMatches(url, emptyNotFound.href, url) &&
+    collectionUrlMatches(url, emptyNotFound.href) &&
     !emptyNotFound.error &&
     Object.keys(emptyNotFound.props ?? {}).length === 0 &&
     typeof emptyNotFound.raw === 'object' &&
@@ -217,7 +222,7 @@ export const supportedReportSet = async (params: {
   const reports = Array.isArray(supportedReport) ? supportedReport : [supportedReport];
   return reports
     .map((sr: { report?: Record<string, unknown> }) =>
-      sr?.report ? Object.keys(sr.report)[0] : undefined,
+      sr?.report ? Object.keys(sr.report).find((key) => !key.startsWith('_')) : undefined,
     )
     .filter((name): name is string => typeof name === 'string' && name.length > 0);
 };
@@ -244,7 +249,7 @@ export const isCollectionDirty = async (params: {
     fetchOptions,
     fetch: fetchOverride,
   });
-  const res = responses.find((r) => urlMatches(collection.url, r.href, collection.url));
+  const res = responses.find((r) => collectionUrlMatches(collection.url, r.href));
   if (!res) {
     throw new Error('Collection does not exist on server');
   }
@@ -354,10 +359,6 @@ export const smartCollectionSync: SmartCollectionSync = async <T extends DAVColl
         url: collection.url,
         props: {
           [`${DAVNamespaceShort.DAV}:getetag`]: {},
-          [`${
-            account.accountType === 'caldav' ? DAVNamespaceShort.CALDAV : DAVNamespaceShort.CARDDAV
-          }:${account.accountType === 'caldav' ? 'calendar-data' : 'address-data'}`]: {},
-          [`${DAVNamespaceShort.DAV}:displayname`]: {},
         },
         syncLevel: 1,
         syncToken,
@@ -402,10 +403,22 @@ export const smartCollectionSync: SmartCollectionSync = async <T extends DAVColl
         !r.props?.resourcetype?.collection
       );
     };
+    const isDeletedObjectResponse = (r: DAVResponse): boolean =>
+      r.status === 404 && !r.propStats?.length && isObjectResponse(r);
+    const isUnavailableEtagPropStat = (r: DAVResponse): boolean =>
+      Boolean(r.propStats?.length) &&
+      isObjectResponse(r) &&
+      Boolean(
+        r.propStats?.every(
+          (stat) =>
+            stat.status === 404 &&
+            hasOwn(stat.props, 'getetag') &&
+            Object.keys(stat.props).every((k) => k === 'getetag' || k.startsWith('_')),
+        ),
+      );
     const errorResponse = result.find(
       (r) =>
-        (!r.ok || r.status >= 400) &&
-        !(r.status === 404 && !r.propStats?.length && isObjectResponse(r)),
+        (!r.ok || r.status >= 400) && !isDeletedObjectResponse(r) && !isUnavailableEtagPropStat(r),
     );
     if (errorResponse) {
       throw new Error(
@@ -427,9 +440,13 @@ export const smartCollectionSync: SmartCollectionSync = async <T extends DAVColl
     }
     const objectResponses = result.filter(isObjectResponse);
 
-    const changedObjectUrls = objectResponses.filter((o) => o.status !== 404).map((r) => r.href);
+    const changedObjectUrls = objectResponses
+      .filter((o) => !isDeletedObjectResponse(o))
+      .map((r) => r.href);
 
-    const deletedObjectUrls = objectResponses.filter((o) => o.status === 404).map((r) => r.href);
+    const deletedObjectUrls = objectResponses
+      .filter((o) => isDeletedObjectResponse(o))
+      .map((r) => r.href);
 
     const objectMultiGet = collection.objectMultiGet;
     if (changedObjectUrls.length > 0 && !objectMultiGet) {

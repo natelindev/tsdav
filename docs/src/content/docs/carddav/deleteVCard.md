@@ -1,6 +1,5 @@
 ---
 title: 'deleteVCard'
-sidebar_position: 7
 description: "Delete a contact vCard from a CardDAV address book collection."
 ---
 
@@ -9,7 +8,7 @@ description: "Delete a contact vCard from a CardDAV address book collection."
 delete one vcard on the target addressBook
 
 ```ts
-const result = await deleteCalendarObject({
+const result = await deleteVCard({
   vCard: {
     url: 'https://contacts.icloud.com/123456/carddavhome/card/test.vcf',
     etag: '"63758758580"',
@@ -22,10 +21,11 @@ const result = await deleteCalendarObject({
 
 ### Arguments
 
-- `vCard` **required**, [DAVVCard](../types/DAVVCard.md) to delete
+- `vCard` **required**, [DAVVCard](/types/davvcard/) to delete
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

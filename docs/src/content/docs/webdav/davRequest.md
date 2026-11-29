@@ -1,6 +1,5 @@
 ---
 title: 'davRequest'
-sidebar_position: 1
 description: "Execute low-level WebDAV HTTP requests with multi-status XML parsing and headers."
 ---
 
@@ -36,7 +35,7 @@ const [result] = await davRequest({
 ### Arguments
 
 - `url` **required**, request url
-- `init` **required**, [DAVRequest](davRequest.md) Object
+- `init` **required**, [DAVRequest](/types/davrequest/) Object
 - `convertIncoming` defaults to `true`, whether to convert the passed in init object request body, if `false`, davRequest would expect `init->body` is `xml` string, and would send it directly to target `url` without processing.
 - `parseOutgoing` defaults to `true`, whether to parse the return value in response body, if `false`, the response `raw` would be raw `xml` string returned from server.
 - `headersToExclude` case-insensitive header names to remove after merging defaults, request headers, and `fetchOptions.headers`
@@ -45,7 +44,7 @@ const [result] = await davRequest({
 
 ### Return Value
 
-array of [DAVResponse](../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 - response-> raw will be `string` if `parseOutgoing` is `false` or request failed.
 

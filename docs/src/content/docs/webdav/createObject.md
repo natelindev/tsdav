@@ -1,6 +1,5 @@
 ---
 title: 'createObject'
-sidebar_position: 3
 description: "Upload or create an arbitrary resource object on a WebDAV server."
 ---
 
@@ -26,6 +25,7 @@ const response = await createObject({
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
@@ -33,4 +33,4 @@ const response = await createObject({
 
 ### Behavior
 
-send PUT request to target url with body of data, with `If-None-Match` header `*` to avoid accidental overwrite.
+Send a `PUT` request to the target URL with `data` as the request body. Pass `headers: { 'If-None-Match': '*' }` if you want to prevent overwriting an existing resource (`createCalendarObject` and `createVCard` add `If-None-Match: *` automatically).

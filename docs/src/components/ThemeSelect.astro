@@ -1,0 +1,204 @@
+---
+---
+
+<starlight-theme-toggle class="not-content">
+  <button type="button" class="theme-toggle" title="Toggle color theme">
+    <span class="theme-option theme-option-light">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2"></path>
+        <path d="M12 20v2"></path>
+        <path d="m4.93 4.93 1.41 1.41"></path>
+        <path d="m17.66 17.66 1.41 1.41"></path>
+        <path d="M2 12h2"></path>
+        <path d="M20 12h2"></path>
+        <path d="m6.34 17.66-1.41 1.41"></path>
+        <path d="m19.07 4.93-1.41 1.41"></path>
+      </svg>
+      <span class="sr-only">Switch to light theme</span>
+    </span>
+    <span class="theme-option theme-option-dark">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+      </svg>
+      <span class="sr-only">Switch to dark theme</span>
+    </span>
+  </button>
+</starlight-theme-toggle>
+
+<style>
+  starlight-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  .theme-toggle:hover {
+    background: rgba(86, 152, 238, 0.14);
+    border-color: rgba(86, 152, 238, 0.35);
+    color: var(--sl-color-accent-high);
+  }
+
+  .theme-toggle:active {
+    transform: scale(0.95);
+  }
+
+  .theme-toggle:focus {
+    outline: none;
+  }
+
+  .theme-toggle:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  :global(:root[data-theme='light']) .theme-toggle {
+    border-color: rgba(15, 23, 42, 0.1);
+    background: rgba(15, 23, 42, 0.02);
+    color: var(--sl-color-gray-2);
+  }
+
+  :global(:root[data-theme='light']) .theme-toggle:hover {
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.3);
+    color: var(--sl-color-accent-high);
+  }
+
+  .theme-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Dark mode (default): show sun option to switch to light */
+  .theme-option-dark {
+    display: none;
+  }
+
+  /* Light mode: show moon option to switch to dark */
+  :global(:root[data-theme='light']) .theme-option-light {
+    display: none;
+  }
+
+  :global(:root[data-theme='light']) .theme-option-dark {
+    display: inline-flex;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+
+<script>
+  type StoredTheme = 'light' | 'dark' | '';
+
+  const storageKey = 'starlight-theme';
+  const lightSchemeQuery = window.matchMedia('(prefers-color-scheme: light)');
+
+  const getSystemTheme = (): 'light' | 'dark' => (lightSchemeQuery.matches ? 'light' : 'dark');
+
+  const readStoredTheme = (): StoredTheme => {
+    try {
+      const value = localStorage.getItem(storageKey);
+      return value === 'light' || value === 'dark' ? value : '';
+    } catch {
+      return '';
+    }
+  };
+
+  const writeStoredTheme = (theme: StoredTheme): void => {
+    try {
+      if (theme === 'light' || theme === 'dark') {
+        localStorage.setItem(storageKey, theme);
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    } catch {
+      // Ignore blocked storage; still apply theme to the current page.
+    }
+  };
+
+  const applyResolvedTheme = (stored: StoredTheme): void => {
+    const resolved = stored || getSystemTheme();
+    document.documentElement.dataset.theme = resolved;
+  };
+
+  // Only follow OS changes when no explicit override is stored; never clear a stored pin.
+  lightSchemeQuery.addEventListener('change', () => {
+    if (!readStoredTheme()) {
+      applyResolvedTheme('');
+    }
+  });
+
+  // Stay in sync when another tab updates the stored theme.
+  window.addEventListener('storage', (event) => {
+    if (event.key === storageKey || event.key === null) {
+      applyResolvedTheme(readStoredTheme());
+    }
+  });
+
+  if (!customElements.get('starlight-theme-toggle')) {
+    class StarlightThemeToggle extends HTMLElement {
+      connectedCallback() {
+        const button = this.querySelector('button');
+        if (!button || button.dataset.bound === 'true') return;
+        button.dataset.bound = 'true';
+        button.addEventListener('click', () => {
+          const current =
+            document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+          const target: 'light' | 'dark' = current === 'light' ? 'dark' : 'light';
+          const nextStored: StoredTheme = target === getSystemTheme() ? '' : target;
+          writeStoredTheme(nextStored);
+          document.documentElement.dataset.theme = target;
+        });
+      }
+    }
+    customElements.define('starlight-theme-toggle', StarlightThemeToggle);
+  }
+</script>
