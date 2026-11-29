@@ -11,9 +11,9 @@ import {
   excludeHeaders,
   mergeHeaders,
   urlMatches,
-  urlEquals,
   ensureTrailingSlash,
 } from './util/requestHelpers';
+import { getDAVUrlKey } from './util/syncHelpers';
 import { findMissingFieldNames, hasFields } from './util/typeHelpers';
 
 const debug = getLogger('tsdav:account');
@@ -206,7 +206,9 @@ export const fetchHomeUrl = async (params: {
     fetch: fetchOverride,
   });
 
-  const matched = responses.find((r) => urlMatches(account.principalUrl, r.href, account.rootUrl));
+  const matched = responses.find((r) =>
+    urlMatches(account.principalUrl, r.href, account.principalUrl),
+  );
   if (!matched || !matched.ok) {
     debug(
       `Fetch home url failed with status ${matched?.statusText} and error ${JSON.stringify(responses.map((r) => r.error))}`,
@@ -228,7 +230,7 @@ export const fetchHomeUrl = async (params: {
     throw new Error('cannot find homeUrl');
   }
 
-  const result = new URL(homeHref, ensureTrailingSlash(account.rootUrl)).href;
+  const result = new URL(homeHref, account.principalUrl).href;
   debug(`Fetched home url ${result}`);
   return result;
 };
@@ -358,7 +360,7 @@ export const createAccount = async (params: {
           objects: await fetchCalendarObjects({
             calendar: cal,
             filters: { 'comp-filter': { _attributes: { name: 'VCALENDAR' } } },
-            urlFilter: (url) => !urlEquals(url, cal.url),
+            urlFilter: (url) => getDAVUrlKey(url, cal.url) !== getDAVUrlKey(cal.url, cal.url),
             headers: excludeHeaders(headers, headersToExclude),
             headersToExclude,
             fetchOptions,

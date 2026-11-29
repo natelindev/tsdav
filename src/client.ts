@@ -285,19 +285,26 @@ export class DAVClient {
       params?.fetchOptions ?? this.fetchOptions,
       params?.fetch ?? this.fetchOverride,
     );
+    const defaultHeaders = mergeHeaders(this.authHeaders, this.fetchOptions?.headers);
+    let defaultFetchOptions = this.fetchOptions;
+    if (this.fetchOptions?.headers != null) {
+      const { headers: _clientHeaders, ...restFetchOptions } = this.fetchOptions;
+      defaultFetchOptions = restFetchOptions;
+    }
     return {
       url: this.serverUrl,
-      headers: this.authHeaders,
+      headers: defaultHeaders,
       account: this.account,
-      fetchOptions: this.fetchOptions,
+      fetchOptions: defaultFetchOptions,
       fetch: authFetch(
         this,
         params?.fetch,
         params?.headersToExclude,
         mergeHeaders(
+          this.fetchOptions?.headers,
           params?.headers,
           params?.init?.headers,
-          (params?.fetchOptions ?? this.fetchOptions)?.headers,
+          params?.fetchOptions?.headers,
         ),
       ),
     };
@@ -353,7 +360,7 @@ export class DAVClient {
         ...restInit,
         headers: mergeHeaders(defaults.headers, headers),
       },
-      fetchOptions: fetchOptions ?? this.fetchOptions,
+      fetchOptions: fetchOptions ?? defaults.fetchOptions,
       fetch: defaults.fetch,
     });
   }
@@ -406,7 +413,7 @@ export class DAVClient {
       headersToExclude,
       loadCollections,
       loadObjects,
-      fetchOptions: fetchOptions ?? this.fetchOptions,
+      fetchOptions: fetchOptions ?? defaults.fetchOptions,
       fetch: defaults.fetch,
     });
   }

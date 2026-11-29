@@ -89,15 +89,21 @@ export const defaultParam =
   };
 
 export const getBasicAuthHeaders = (credentials: DAVCredentials): { authorization?: string } => {
+  if (credentials.username == null && credentials.password == null) {
+    return {};
+  }
   // NOTE: never log the actual token. Even under DEBUG it would leak
   // credentials to stdout / log aggregators.
   debug(`Basic auth token generated for user "${credentials.username ?? ''}"`);
   return {
-    authorization: `Basic ${encodeBase64(`${credentials.username}:${credentials.password}`)}`,
+    authorization: `Basic ${encodeBase64(`${credentials.username ?? ''}:${credentials.password ?? ''}`)}`,
   };
 };
 
 export const getBearerAuthHeaders = (credentials: DAVCredentials): { authorization?: string } => {
+  if (!credentials.accessToken) {
+    return {};
+  }
   return {
     authorization: `Bearer ${credentials.accessToken}`,
   };

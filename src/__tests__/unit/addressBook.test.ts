@@ -136,17 +136,7 @@ describe('fetchVCards', () => {
     );
   });
 
-  it('should use addressBookQuery when useMultiGet is false', async () => {
-    mockedCollectionQuery.mockResolvedValueOnce([
-      {
-        href: '/user/addr/card1.vcf',
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        raw: '<xml/>',
-        props: { getetag: '"1"' },
-      },
-    ]);
+  it('should use a single addressBookQuery when useMultiGet is false', async () => {
     mockedCollectionQuery.mockResolvedValueOnce([
       {
         href: '/user/addr/card1.vcf',
@@ -165,6 +155,11 @@ describe('fetchVCards', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].data).toBe('BEGIN:VCARD\nEND:VCARD');
+    expect(mockedCollectionQuery).toHaveBeenCalledTimes(1);
+    expect(mockedCollectionQuery.mock.calls[0][0].body['addressbook-query']['d:prop']).toEqual({
+      'd:getetag': {},
+      'card:address-data': {},
+    });
   });
 
   it('should return empty when no vcard URLs match', async () => {
