@@ -1,6 +1,5 @@
 ---
 title: 'propfind'
-sidebar_position: 2
 description: "Query WebDAV resource properties and collections using HTTP PROPFIND."
 ---
 
@@ -11,7 +10,9 @@ The [PROPFIND](https://datatracker.ietf.org/doc/html/rfc4918#section-9.1) method
 ```ts
 const [result] = await propfind({
   url: 'https://caldav.icloud.com/',
-  props: [{ name: 'current-user-principal', namespace: DAVNamespace.DAV }],
+  props: {
+    [`${DAVNamespaceShort.DAV}:current-user-principal`]: {},
+  },
   headers: {
     authorization: 'Basic x0C9uFWd9Vz8OwS0DEAtkAlj',
   },
@@ -21,16 +22,17 @@ const [result] = await propfind({
 ### Arguments
 
 - `url` **required**, request url
-- `props` **required**, [ElementCompact](../types/ElementCompact.md) props to find
-- `depth` [DAVDepth](../types/DAVDepth.md)
+- `props` **required**, [ElementCompact](/types/elementcompact/) props to find
+- `depth` [DAVDepth](/types/davdepth/)
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVResponse](../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-send a prop find request, parse the response xml to an array of [DAVResponse](../types/DAVResponse.md).
+send a prop find request, parse the response xml to an array of [DAVResponse](/types/davresponse/).

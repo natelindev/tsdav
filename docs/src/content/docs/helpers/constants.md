@@ -3,8 +3,6 @@ title: 'Constants'
 description: "DAV namespaces, XML tags, HTTP headers, and common CalDAV/CardDAV constants."
 ---
 
-# Constants
-
 ### DAVNamespace
 
 xml namespace enum for convenience
@@ -40,3 +38,16 @@ map WEBDAV namespace to attributes to allow better readability when dealing with
 | CALENDAR_SERVER | xmlns:cs   |
 | CALDAV_APPLE    | xmlns:ca   |
 | DAV             | xmlns:d    |
+
+### ICALObjects
+
+Enum of standard RFC 5545 iCalendar component names used for filtering CalDAV calendars and components:
+
+| Name      | Value     |
+| --------- | --------- |
+| VEVENT    | VEVENT    |
+| VTODO     | VTODO     |
+| VJOURNAL  | VJOURNAL  |
+| VFREEBUSY | VFREEBUSY |
+| VTIMEZONE | VTIMEZONE |
+| VALARM    | VALARM    |

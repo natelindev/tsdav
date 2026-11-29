@@ -1,10 +1,7 @@
 ---
 title: 'Smart calendar sync'
-sidebar_position: 8
 description: "Production architecture and best practices for bi-directional calendar sync with CTAGs and RFC 6578 sync tokens."
 ---
-
-# Smart calendar sync
 
 Store each calendar's URL, ctag, sync token, supported reports, and object URLs, etags, and original
 calendar data. This example uses Basic authentication with a username and application password.
@@ -97,4 +94,4 @@ For local changes, serialize a complete iCalendar resource and call `createCalen
 `updateCalendarObject`, or `deleteCalendarObject`. These helpers return a Fetch `Response`; check
 `response.ok` before updating local state. A 412 response indicates a precondition conflict and
 requires fetching the current remote object before deciding how to reconcile it. Preserve recurrence,
-all-day dates, timezones, and exceptions when editing the data; see [feed import](./caldav/import-ical-feed.md).
+all-day dates, timezones, and exceptions when editing the data; see [feed import](/caldav/import-ical-feed/).

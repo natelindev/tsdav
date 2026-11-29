@@ -274,6 +274,6 @@ jobs:
       - name: Check docs dependencies
         working-directory: .
         run: pnpm exec knip --dependencies --workspace docs
-      - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm build
+      - run: pnpm test

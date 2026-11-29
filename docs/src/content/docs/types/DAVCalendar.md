@@ -8,11 +8,13 @@ export type DAVCalendar = {
   components?: string[];
   timezone?: string;
   projectedProps?: Record<string, unknown>;
+  calendarColor?: string;
 } & DAVCollection;
 ```
 
-alias of [DAVCollection](DAVCollection.md) with
+Alias of [DAVCollection](/types/davcollection/) with:
 
-- `timezone` iana timezone name of calendar
-- `components` array of calendar components defined in [rfc5455](https://datatracker.ietf.org/doc/html/rfc5545#section-3.6)
-- `projectedProps` object of fetched additional props by passing custom props to [fetchCalendars](../caldav/fetchCalendars.md) function
+- `timezone` — iCalendar `VTIMEZONE` component string returned by `CALDAV:calendar-timezone`
+- `components` — array of supported calendar components defined in [RFC 5545](https://datatracker.ietf.org/doc/html/rfc5545#section-3.6) (for example `VEVENT`, `VTODO`, `VJOURNAL`)
+- `calendarColor` — Apple CalDAV `calendar-color` property value (for example `#ff0000ff`)
+- `projectedProps` — object of additional custom properties projected by passing `props` and `projectedProps` to [fetchCalendars](/caldav/fetchcalendars/)

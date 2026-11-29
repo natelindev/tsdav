@@ -3,34 +3,25 @@ import styles from './PageContextMenu.module.css';
 
 interface PageContextMenuProps {
   title: string;
-  markdown?: string;
+  markdownUrl?: string;
 }
 
-export default function PageContextMenu({ title, markdown = '' }: PageContextMenuProps) {
+export default function PageContextMenu({ title, markdownUrl }: PageContextMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const containerRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const markdownCacheRef = useRef<string | null>(null);
+  const markdownPromiseRef = useRef<Promise<string> | null>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
-  }, [isOpen]);
+  }, []);
 
-  const getPageMarkdown = (): string => {
-    if (markdown && markdown.trim().length > 0) {
-      return `# ${title}\n\n${markdown}`;
-    }
-    // Fallback: extract from document
+  const getFallbackMarkdown = (): string => {
     const contentEl = document.querySelector('.sl-markdown-content');
     if (contentEl) {
       return `# ${title}\n\n${(contentEl as HTMLElement).innerText || ''}`;
@@ -38,63 +29,159 @@ export default function PageContextMenu({ title, markdown = '' }: PageContextMen
     return `# ${title}\n\n${window.location.href}`;
   };
 
+  const prefetchMarkdown = (): Promise<string> => {
+    if (markdownCacheRef.current) {
+      return Promise.resolve(markdownCacheRef.current);
+    }
+    if (markdownPromiseRef.current) {
+      return markdownPromiseRef.current;
+    }
+    if (!markdownUrl) {
+      return Promise.resolve(getFallbackMarkdown());
+    }
+    const promise = fetch(markdownUrl)
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((text) => {
+        const resolved = text.trim().length > 0 ? text : getFallbackMarkdown();
+        markdownCacheRef.current = resolved;
+        return resolved;
+      })
+      .catch(() => getFallbackMarkdown())
+      .finally(() => {
+        markdownPromiseRef.current = null;
+      });
+    markdownPromiseRef.current = promise;
+    return promise;
+  };
+
+  // Close dropdown on outside click or Escape key (restoring focus on Escape)
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        toggleRef.current?.focus();
+      }
+    }
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const setTransientCopyState = (next: 'copied' | 'failed') => {
+    setCopyState(next);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopyState('idle'), 2000);
+  };
+
   const handleCopy = async () => {
     try {
-      const textToCopy = getPageMarkdown();
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (markdownCacheRef.current) {
+        await navigator.clipboard.writeText(markdownCacheRef.current);
+      } else if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        // Start the clipboard write synchronously inside the click gesture for WebKit/Safari.
+        const blobPromise = prefetchMarkdown().then(
+          (text) => new Blob([text], { type: 'text/plain' }),
+        );
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blobPromise })]);
+      } else {
+        const textToCopy = await prefetchMarkdown();
+        await navigator.clipboard.writeText(textToCopy);
+      }
+      setTransientCopyState('copied');
       setIsOpen(false);
     } catch (err) {
       console.error('Failed to copy page markdown:', err);
+      setTransientCopyState('failed');
     }
   };
 
   const handleViewMarkdown = () => {
-    const text = getPageMarkdown();
-    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    if (markdownUrl) {
+      window.open(markdownUrl, '_blank', 'noopener,noreferrer');
+      setIsOpen(false);
+      return;
+    }
+    void prefetchMarkdown().then((text) => {
+      const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    });
     setIsOpen(false);
   };
 
   const handleOpenChatGPT = () => {
     const currentUrl = window.location.href;
     const prompt = `Please answer questions about the following documentation: ${currentUrl}`;
-    window.open(`https://chatgpt.com/?hints=search&q=${encodeURIComponent(prompt)}`, '_blank');
+    window.open(
+      `https://chatgpt.com/?hints=search&q=${encodeURIComponent(prompt)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
     setIsOpen(false);
   };
 
   const handleOpenClaude = () => {
     const currentUrl = window.location.href;
     const prompt = `Please answer questions about the following documentation: ${currentUrl}`;
-    window.open(`https://claude.ai/new?q=${encodeURIComponent(prompt)}`, '_blank');
+    window.open(
+      `https://claude.ai/new?q=${encodeURIComponent(prompt)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
     setIsOpen(false);
   };
 
   const handleOpenPerplexity = () => {
     const currentUrl = window.location.href;
     const prompt = `Explain the documentation at ${currentUrl}`;
-    window.open(`https://www.perplexity.ai/search?q=${encodeURIComponent(prompt)}`, '_blank');
+    window.open(
+      `https://www.perplexity.ai/search?q=${encodeURIComponent(prompt)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
     setIsOpen(false);
   };
 
   return (
-    <div className={styles.container} ref={containerRef}>
+    <div
+      className={`not-content ${styles.container}`}
+      ref={containerRef}
+      onMouseEnter={() => void prefetchMarkdown()}
+      onFocus={() => void prefetchMarkdown()}
+    >
       <div className={`${styles.buttonGroup} ${isOpen ? styles.buttonGroupOpen : ''}`}>
         <button
           type="button"
-          className={`${styles.copyButton} ${copied ? styles.copiedText : ''}`}
+          className={`${styles.copyButton} ${copyState === 'copied' ? styles.copiedText : ''}`}
           onClick={handleCopy}
-          aria-label={copied ? 'Copied to clipboard' : 'Copy page'}
+          aria-label={
+            copyState === 'copied'
+              ? 'Copied to clipboard'
+              : copyState === 'failed'
+                ? 'Copy failed'
+                : 'Copy page'
+          }
         >
-          {copied ? (
+          {copyState === 'copied' ? (
             <>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
               <span>Copied!</span>
             </>
+          ) : copyState === 'failed' ? (
+            <span>Copy failed</span>
           ) : (
             <>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -107,6 +194,7 @@ export default function PageContextMenu({ title, markdown = '' }: PageContextMen
         </button>
 
         <button
+          ref={toggleRef}
           type="button"
           className={`${styles.dropdownToggle} ${isOpen ? styles.dropdownToggleActive : ''}`}
           onClick={() => setIsOpen(!isOpen)}

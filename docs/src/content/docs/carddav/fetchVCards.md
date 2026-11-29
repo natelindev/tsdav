@@ -1,6 +1,5 @@
 ---
 title: 'fetchVCards'
-sidebar_position: 4
 description: "Fetch contact cards (vCards) from a CardDAV address book collection."
 ---
 
@@ -19,25 +18,23 @@ const vcards = await fetchVCards({
 
 ### Arguments
 
-- `addressBook` **required**, [DAVAddressBook](../types/DAVAddressBook.md) to fetch vcards from
+- `addressBook` **required**, [DAVAddressBook](/types/davaddressbook/) to fetch vcards from
 - `objectUrls` vcard urls to fetch
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
-  :::info
-  some providers may return their objects with different suffixes such as `http://api.xx/97ec5f81-5ecc-4505-9621-08806f6796a3` or `http://api.xx/calobj1.abc`
-  in this case, you can pass in your own object name filter
-  :::
-- `urlFilter` **default: no filter**predicate function to filter urls from the address book before fetching
-  :::info
-  some providers may not support addressBookMultiGet, then it's necessary to use addressBookQuery to fetch vcards.
-  :::
-- `useMultiGet` **default: true** whether to use [addressBookMultiGet](./addressBookMultiGet.md) as underlying function to fetch vcards, if set to false, it will use [addressBookQuery](./addressBookQuery.md) instead
+- `fetch` custom fetch implementation
+- `urlFilter` **default: no filter** predicate function to filter urls from the address book before fetching
+- `useMultiGet` **default: true** whether to use [addressBookMultiGet](/carddav/addressbookmultiget/) as underlying function to fetch vcards, if set to false, it will use [addressBookQuery](/carddav/addressbookquery/) instead
+
+:::note
+Some providers return objects with suffixes other than `.vcf` (for example `http://api.xx/97ec5f81-5ecc-4505-9621-08806f6796a3`). Pass `urlFilter` if you need custom filtering, or set `useMultiGet: false` for providers that do not support `addressbook-multiget`.
+:::
 
 ### Return Value
 
-array of [DAVVCard](../types/DAVVCard.md)
+array of [DAVVCard](/types/davvcard/)
 
 ### Behavior
 
-a mix of [addressBookMultiGet](addressBookMultiGet.md) and [addressBookQuery](addressBookQuery.md), you can specify objectUrls here.
+a mix of [addressBookMultiGet](/carddav/addressbookmultiget/) and [addressBookQuery](/carddav/addressbookquery/), you can specify objectUrls here.
