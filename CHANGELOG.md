@@ -1,3 +1,19 @@
+## v2.5.1
+
+##### bug fixes
+
+- resolve discovery and collection hrefs against the actual principal or home-set URL (supporting sharded hosts such as iCloud), while matching slashless collection self-hrefs under both RFC 3986 and directory-base resolution
+- expand RFC 4918 §14.24 multi-`<href>` `<response>` blocks, unwrap CDATA `<href>`/`<status>`/`displayname`/`description`/`timezone`/`calendarColor` values cleanly, strip internal `_`-prefixed XML metadata keys from `resourcetype` and `supportedReportSet`, and omit the default `Content-Type` header on bodyless requests
+- fix Digest authentication scope matching to respect path segment boundaries, preserve query-qualified `domain` restrictions, prefer the longest matching scope, answer 401 challenges immediately when the server's `domain` omits the challenged slashless URL, and share the nonce counter across concurrent 401 retries for the same nonce
+- prevent `fetchCalendarObjects` and `fetchVCards` from invoking `urlFilter` twice on single-query fetches, resolve relative object filenames starting with `http` cleanly, filter percent-encoded self-hrefs, and avoid redundant multi-get round trips when `useMultiGet: false`
+- strip internal callbacks from `syncCalendars` results so outputs are `structuredClone`-safe, fetch updates in basic fallback when `syncToken` changes without a `ctag` change, request only `DAV:getetag` in `sync-collection` REPORTs while treating an unavailable `getetag` propstat as live rather than deleted, and detect incremental data changes without overwriting cached payloads with `undefined`
+- fix header precedence across `DAVClient` and `createDAVClient` (`authHeaders` < client `fetchOptions.headers` < per-call `headers` < per-call `fetchOptions.headers`), return empty headers instead of encoding `"undefined"` when Basic/Bearer credentials are omitted, and resolve `globalThis.fetch` dynamically at invocation time
+
+##### documentation and tooling
+
+- overhaul the Astro Starlight documentation site: fix all broken internal links, admonitions, duplicate headings, and type/API coverage (`DAVClient`, `DAVMethods`, `DAVPropStat`, detailed sync results); generate canonical `.md` endpoints, `/llms.txt`, and `/llms-full.txt` from the Astro content collection; replace the theme dropdown with an icon toggle; wrap all tables in accessible keyboard-scrollable `.table-wrapper` regions; and fix mobile overflow, converter layout, and Safari clipboard copy
+- run post-build documentation link, asset, table-accessibility, and markdown route smoke tests after `pnpm build` in CI
+
 ## v2.5.0
 
 ##### bug fixes
