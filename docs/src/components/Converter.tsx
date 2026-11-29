@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import styles from './Converter.module.css';
 import { convertInput } from './ConverterBase';
 
@@ -10,11 +10,11 @@ type ConverterProps = {
 };
 
 const PRESETS: Record<ConverterVariant, string> = {
-  xml: `<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  xml: `<d:propfind xmlns:d="DAV:" xmlns:ca="http://apple.com/ns/ical/">
   <d:prop>
     <d:displayname />
     <d:getetag />
-    <c:calendar-color />
+    <ca:calendar-color />
   </d:prop>
 </d:propfind>`,
   'xml-reverse': JSON.stringify(
@@ -30,7 +30,7 @@ const PRESETS: Record<ConverterVariant, string> = {
   prop: JSON.stringify(
     [
       { name: 'displayname', namespace: 'DAV:' },
-      { name: 'calendar-color', namespace: 'urn:ietf:params:xml:ns:caldav' },
+      { name: 'calendar-color', namespace: 'http://apple.com/ns/ical/' },
     ],
     null,
     2,
@@ -55,6 +55,7 @@ const PRESETS: Record<ConverterVariant, string> = {
 
 export const Converter = ({ variant: initialVariant = 'xml', content }: ConverterProps) => {
   const id = useId();
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [variant, setVariant] = useState<ConverterVariant>(initialVariant);
   const [input, setInput] = useState<string>(() => {
     if (typeof content === 'string') return content;
@@ -62,6 +63,12 @@ export const Converter = ({ variant: initialVariant = 'xml', content }: Converte
     return PRESETS[initialVariant];
   });
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   let output = '';
   let error = '';
@@ -76,7 +83,8 @@ export const Converter = ({ variant: initialVariant = 'xml', content }: Converte
     try {
       await navigator.clipboard.writeText(output);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       // ignore
     }
@@ -88,7 +96,7 @@ export const Converter = ({ variant: initialVariant = 'xml', content }: Converte
   };
 
   return (
-    <div className={styles.converterCard}>
+    <div className={`not-content ${styles.converterCard}`}>
       <div className={styles.header}>
         <div className={styles.tabs}>
           <button
@@ -153,9 +161,11 @@ export const Converter = ({ variant: initialVariant = 'xml', content }: Converte
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <label htmlFor={`${id}-output`} className={styles.label}>
-              {variant === 'xml-reverse' ? 'XML Output' : 'Normalized JSON Output'}
+              {variant === 'xml-reverse' ? 'XML Output' : 'JSON Output'}
             </label>
-            <span className={styles.badgeSuccess}>Parsed Output</span>
+            <span className={styles.badgeSuccess}>
+              {variant === 'xml' ? 'Normalized' : 'Output'}
+            </span>
           </div>
           <textarea
             id={`${id}-output`}

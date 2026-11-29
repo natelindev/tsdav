@@ -27,6 +27,7 @@
 .tabs {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 3px;
   background: rgba(0, 0, 0, 0.35);
   padding: 3px;
@@ -118,6 +119,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
@@ -127,6 +129,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--sl-color-gray-3, #94a3b8);
+  white-space: nowrap;
 }
 
 .badge {
@@ -136,6 +139,8 @@
   background: rgba(148, 163, 184, 0.15);
   color: #94a3b8;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badgeSuccess {
@@ -145,6 +150,8 @@
   background: rgba(86, 152, 238, 0.15);
   color: #93c5fd;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .textarea {
@@ -185,4 +192,68 @@
 
 .errorIcon {
   font-size: 1rem;
+}
+
+:root[data-theme='light'] .converterCard {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .header {
+  background: #f1f5f9;
+}
+
+:root[data-theme='light'] .tabs {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .tab:hover:not(.tabActive) {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+:root[data-theme='light'] .tabActive {
+  background: #ffffff !important;
+  color: #0369a1 !important;
+  border-color: rgba(2, 132, 199, 0.35) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme='light'] .copyBtn {
+  background: #ffffff;
+  color: #334155;
+}
+
+:root[data-theme='light'] .copyBtn:hover:not(:disabled) {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+:root[data-theme='light'] .panel {
+  background: #ffffff;
+}
+
+:root[data-theme='light'] .badge {
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+}
+
+:root[data-theme='light'] .badgeSuccess {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+}
+
+:root[data-theme='light'] .textarea {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+:root[data-theme='light'] .textareaOutput {
+  background: #f1f5f9;
+  color: #0369a1;
+}
+
+:root[data-theme='light'] .errorBanner {
+  background: rgba(239, 68, 68, 0.08);
+  color: #b91c1c;
 }

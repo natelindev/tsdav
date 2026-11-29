@@ -1,6 +1,5 @@
 ---
 title: 'updateVCard'
-sidebar_position: 6
 description: "Update an existing contact vCard in CardDAV with ETag optimistic locking."
 ---
 
@@ -23,10 +22,11 @@ const result = updateVCard({
 
 ### Arguments
 
-- `vCard` **required**, [DAVVCard](../types/DAVVCard.md) to update
+- `vCard` **required**, [DAVVCard](/types/davvcard/) to update
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

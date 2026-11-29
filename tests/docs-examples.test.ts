@@ -5,6 +5,7 @@ import { rolldown } from 'rolldown';
 import ICAL from 'ical.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { convertInput } from '../docs/src/components/ConverterBase';
+import { cleanMdxToMarkdown } from '../docs/src/lib/mdxCleaner';
 
 const example = async (page: string) => {
   const code = readFileSync(resolve(page), 'utf8').match(/```ts\n([\s\S]*?)\n```/)?.[1];
@@ -71,8 +72,62 @@ describe('executable documentation', () => {
         '{"d:prop":{"_attributes":{"xmlns:d":"DAV:"},"d:displayname":{"_text":"123"}}}',
       ),
     ).toContain('<d:displayname>123</d:displayname>');
+    expect(
+      JSON.parse(
+        convertInput(
+          'xml',
+          '<d:propfind xmlns:d="DAV:" xmlns:ca="http://apple.com/ns/ical/"><d:prop><ca:calendar-color /></d:prop></d:propfind>',
+        ),
+      ).propfind.prop,
+    ).toHaveProperty('calendarColor');
+    expect(
+      JSON.parse(
+        convertInput(
+          'prop',
+          '[{"name":"displayname","namespace":"DAV:"},{"name":"calendar-color","namespace":"http://apple.com/ns/ical/"}]',
+        ),
+      ),
+    ).toEqual({ 'd:displayname': {}, 'ca:calendar-color': {} });
+    expect(() =>
+      convertInput('prop', '[{"name":"foo","namespace":"https://example.com/unknown"}]'),
+    ).toThrow('Unsupported DAV namespace');
+    expect(() => convertInput('prop', '[{"name":"foo","namespace":"constructor"}]')).toThrow(
+      'Unsupported DAV namespace',
+    );
     expect(() => convertInput('prop', '(() => { globalThis.executed = true; })()')).toThrow();
     expect((globalThis as any).executed).toBeUndefined();
+  });
+
+  it('cleans top-level MDX imports and components without stripping fenced code examples', () => {
+    const mdx = [
+      "import { Converter } from '../components/Converter';",
+      "import { Tabs, TabItem } from '@astrojs/starlight/components'",
+      'export const snippet = `',
+      'line 1',
+      'line 2`',
+      '',
+      'Intro paragraph after export.',
+      '',
+      '',
+      '',
+      '```ts',
+      "import { createDAVClient } from 'tsdav';",
+      '',
+      '',
+      "const client = await createDAVClient({ serverUrl: 'https://example.com' });",
+      '```',
+      '',
+      '<Converter client:load variant="xml" />',
+    ].join('\n');
+
+    const cleaned = cleanMdxToMarkdown(mdx);
+    expect(cleaned).not.toContain("from '../components/Converter'");
+    expect(cleaned).not.toContain('@astrojs/starlight/components');
+    expect(cleaned).not.toContain('line 1');
+    expect(cleaned).toContain('Intro paragraph after export.');
+    expect(cleaned).toContain("import { createDAVClient } from 'tsdav';");
+    expect(cleaned).toContain("import { createDAVClient } from 'tsdav';\n\n\nconst client");
+    expect(cleaned).toContain('_Interactive converter available on the web page._');
   });
 
   it('imports all-day recurrence and exceptions together, preserves text, and checks HTTP failures', async () => {

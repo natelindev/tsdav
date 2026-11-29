@@ -22,6 +22,7 @@ hero:
 ---
 
 import { Card, CardGrid, Tabs, TabItem, Code } from '@astrojs/starlight/components';
+import pkg from '../../../../package.json';
 
 export const exampleSnippet = `import { createDAVClient } from 'tsdav';
 
@@ -47,7 +48,7 @@ console.log(\`Fetched \${events.length} calendar events.\`);`;
 
 <div class="badge-pill">
   <span>✨</span>
-  <span>tsdav v2.5.0 is live • Zero Node-only globals • Universal Portable Client</span>
+  <span>tsdav v{pkg.version} • Zero Node-only globals • Universal Portable Client</span>
 </div>
 
 ## Quick Start Guides
@@ -56,7 +57,7 @@ Get started quickly with comprehensive guides and API references:
 
 <CardGrid>
   <Card title="Quick Start" icon="rocket">
-    Learn how to install, configure authentication (Basic, OAuth), and initialize your first DAV client in less than 60 seconds.
+    Learn how to install, configure authentication (Basic, Digest, Bearer, OAuth, Custom), and initialize your first DAV client in less than 60 seconds.
     <br />
     [**Get Started →**](/intro/)
   </Card>

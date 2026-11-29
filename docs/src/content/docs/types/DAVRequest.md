@@ -13,12 +13,12 @@ export type DAVRequest = {
 };
 ```
 
-[davRequest](../webdav/davRequest.md) init body
+[davRequest](/webdav/davrequest/) `init` object:
 
-- `headers` request headers
-- `headersToExclude` array of keys of the headers you want to exclude
-- `fetchOptions` options to pass to underlying fetch function
-- `method` request method
-- `body` request body
-- `namespace` default namespace for all xml nodes
-- `attributes` root node xml attributes
+- `headers` — request headers
+- `method` — [DAVMethods](/types/davmethods/) or standard HTTP method
+- `body` — request body (`ElementCompact` object when `convertIncoming` is `true`, or raw `BodyInit` when `false`)
+- `namespace` — default XML namespace prefix for unprefixed keys
+- `attributes` — XML attributes added to root element(s)
+
+`headersToExclude`, `fetchOptions`, and `fetch` are passed as top-level options on [davRequest](/webdav/davrequest/), not on `DAVRequest`.

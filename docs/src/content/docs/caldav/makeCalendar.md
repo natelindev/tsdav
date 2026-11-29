@@ -1,6 +1,5 @@
 ---
 title: 'makeCalendar'
-sidebar_position: 5
 description: "Create a new CalDAV calendar collection on the server using MKCALENDAR."
 ---
 
@@ -24,15 +23,16 @@ const result = await makeCalendar({
 ### Arguments
 
 - `url` **required**, the target url
-- `props` **required**, [CALDAV prop element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.6.4) in [ElementCompact](../types/ElementCompact.md) form
-- `depth` [DAVDepth](../types/DAVDepth.md)
+- `props` **required**, [CALDAV prop element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.6.4) in [ElementCompact](/types/elementcompact/) form
+- `depth` [DAVDepth](/types/davdepth/)
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVResponse](../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 

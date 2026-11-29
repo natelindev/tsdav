@@ -1,6 +1,5 @@
 ---
 title: 'calendarQuery'
-sidebar_position: 1
 description: "Query CalDAV calendar events using RFC 4791 calendar-query REPORT with time-range filters."
 ---
 
@@ -16,7 +15,9 @@ In the case of the `calendarData` element, one can explicitly specify the calend
 // fetch all objects of the calendar
 const results = await calendarQuery({
   url: 'https://caldav.icloud.com/1234567/calendars/personal/',
-  props: [{ name: 'getetag', namespace: DAVNamespace.DAV }],
+  props: {
+    [`${DAVNamespaceShort.DAV}:getetag`]: {},
+  },
   filters: [
     {
       'comp-filter': {
@@ -36,18 +37,19 @@ const results = await calendarQuery({
 ### Arguments
 
 - `url` **required**, request target url
-- `props` **required**, [CALDAV prop element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.6.4) in [ElementCompact](../types/ElementCompact.md) form
-- `filters` [CALDAV filter element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.7) in [ElementCompact](../types/ElementCompact.md) form
-- `depth` [DAVDepth](../types/DAVDepth.md)
-- `timezone` iana timezone name, like `America/Los_Angeles`
+- `props` **required**, [CALDAV prop element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.6.4) in [ElementCompact](/types/elementcompact/) form
+- `filters` [CALDAV filter element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.7) in [ElementCompact](/types/elementcompact/) form
+- `depth` [DAVDepth](/types/davdepth/)
+- `timezone` iCalendar VTIMEZONE string used to interpret floating times
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVResponse](../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-send a calendar-query REPORT request, after server applies the filters and parse the response xml to an array of [DAVResponse](../types/DAVResponse.md).
+send a calendar-query REPORT request, after server applies the filters and parse the response xml to an array of [DAVResponse](/types/davresponse/).

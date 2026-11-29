@@ -61,9 +61,15 @@ export const mergeObjectDupKeyArray = <A, B>(objA: A, objB: B): ShallowMergeDupK
 export const formatProps = (props?: DAVProp[]): { [key: string]: any } | undefined =>
   props?.reduce((prev, curr) => {
     if (curr.namespace) {
+      const prefix = Object.prototype.hasOwnProperty.call(DAVNamespaceShorthandMap, curr.namespace)
+        ? DAVNamespaceShorthandMap[curr.namespace]
+        : undefined;
+      if (!prefix) {
+        throw new Error(`Unsupported DAV namespace: ${curr.namespace}`);
+      }
       return {
         ...prev,
-        [`${DAVNamespaceShorthandMap[curr.namespace]}:${curr.name}`]: curr.value ?? {},
+        [`${prefix}:${curr.name}`]: curr.value ?? {},
       };
     }
     return { ...prev, [`${curr.name}`]: curr.value ?? {} };

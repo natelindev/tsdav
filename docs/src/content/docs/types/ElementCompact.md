@@ -23,4 +23,4 @@ export interface ElementCompact {
 [xml-js defined](https://github.com/nashwaan/xml-js/blob/f0376f265c4f299100fb4766828ebf066a0edeec/types/index.d.ts#L11)
 compact js object representation of xml elements.
 
-you can use this [helper](../helper.mdx) to help converting xml between js objects.
+you can use this [helper](/helper/) to help converting xml between js objects.

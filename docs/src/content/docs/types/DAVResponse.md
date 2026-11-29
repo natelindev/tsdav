@@ -43,7 +43,7 @@ sample DAVResponse
 }
 ```
 
-response type of [davRequest](../webdav/davRequest.md)
+response type of [davRequest](/webdav/davrequest/)
 
 - `raw` the entire [response](https://datatracker.ietf.org/doc/html/rfc4918#section-14.24) object, useful when need something that is not a prop or href
 - `href` [content element URI](https://datatracker.ietf.org/doc/html/rfc2518#section-12.3)
@@ -55,7 +55,7 @@ response type of [davRequest](../webdav/davRequest.md)
       Multi-Status](https://datatracker.ietf.org/doc/html/rfc4918#section-14.25)
 - `props` response [propstat](https://datatracker.ietf.org/doc/html/rfc4918#section-14.22) props with camel case names.
 
-`propStats` preserves each property's status, properties, namespace URI map (`namespaces`), and
+`propStats` (array of [DAVPropStat](/types/davpropstat/)) preserves each property's status, properties, namespace URI map (`namespaces`), and
 optional error/description. `props` contains only successful properties. A response whose every
 property failed has `ok: false`; mixed results require inspecting the statuses of the properties you
 need. XML text stays a string, including numeric-looking display names and opaque tokens. Pure CDATA
