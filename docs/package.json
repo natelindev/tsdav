@@ -12,17 +12,17 @@
     "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.10",
-    "@astrojs/starlight": "^0.43.3",
-    "astro": "^7.5.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "@astrojs/react": "^7.0.1",
+    "@astrojs/starlight": "^0.42.6",
+    "astro": "^7.3.8",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "xml-js": "1.6.11"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
     "typescript": "^7.0.2"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.11.2"
 }
