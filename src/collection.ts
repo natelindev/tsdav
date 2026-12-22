@@ -19,7 +19,11 @@ import {
   ensureTrailingSlash,
 } from './util/requestHelpers';
 import { diffDAVObjects, getDAVUrlKey } from './util/syncHelpers';
-import { assertDAVObjectResponses, getDAVText } from './util/responseHelpers';
+import {
+  assertDAVObjectResponses,
+  findDepthZeroResponse,
+  getDAVText,
+} from './util/responseHelpers';
 import {
   findMissingFieldNames,
   hasFields,
@@ -212,10 +216,11 @@ export const supportedReportSet = async (params: {
     fetchOptions,
     fetch: fetchOverride,
   });
+  const matched = findDepthZeroResponse(res, collection.url);
   // xml-js compact output collapses repeated elements into an array, but a
   // lone `<supported-report>` element parses to a single object. Normalize to
   // an array so downstream `.map` never crashes with "map is not a function".
-  const supportedReport = res[0]?.props?.supportedReportSet?.supportedReport;
+  const supportedReport = matched?.props?.supportedReportSet?.supportedReport;
   if (!supportedReport) {
     return [];
   }
@@ -249,7 +254,7 @@ export const isCollectionDirty = async (params: {
     fetchOptions,
     fetch: fetchOverride,
   });
-  const res = responses.find((r) => collectionUrlMatches(collection.url, r.href));
+  const res = findDepthZeroResponse(responses, collection.url);
   if (!res) {
     throw new Error('Collection does not exist on server');
   }
@@ -258,6 +263,9 @@ export const isCollectionDirty = async (params: {
     res.propStats.every((stat) => stat.status === 404 && hasOwn(stat.props, 'getctag'));
   if (!res.ok && !unavailableCtag) {
     throw new Error(`Collection status check failed: ${res.status} ${res.statusText}`);
+  }
+  if (res.raw != null && !res.raw.multistatus) {
+    throw new Error('Collection status check failed: expected a DAV multistatus response');
   }
   const remoteCtag = getDAVText(res.props?.getctag);
   return {
@@ -400,7 +408,7 @@ export const smartCollectionSync: SmartCollectionSync = async <T extends DAVColl
       return (
         typeof r.href === 'string' &&
         getDAVUrlKey(r.href, collection.url) !== getDAVUrlKey(collection.url, collection.url) &&
-        !r.props?.resourcetype?.collection
+        !hasOwn(r.props?.resourcetype ?? {}, 'collection')
       );
     };
     const isDeletedObjectResponse = (r: DAVResponse): boolean =>
@@ -426,7 +434,7 @@ export const smartCollectionSync: SmartCollectionSync = async <T extends DAVColl
       );
     }
 
-    if (result.some((response) => response.raw && !response.raw.multistatus)) {
+    if (result.some((response) => response.raw != null && !response.raw.multistatus)) {
       throw new Error('Collection sync failed: expected a DAV multistatus response');
     }
     if (

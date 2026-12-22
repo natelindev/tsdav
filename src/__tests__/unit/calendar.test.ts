@@ -518,6 +518,85 @@ describe('fetchCalendarUserAddresses', () => {
     expect(result).toEqual(['mailto:user@example.com', 'mailto:alias@example.com']);
   });
 
+  it('should accept a lone Depth: 0 response with a mismatched href (e.g. cPanel)', async () => {
+    mockedPropfind.mockResolvedValue([
+      {
+        href: '/',
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        props: {
+          calendarUserAddressSet: { href: 'mailto:user@example.com' },
+        },
+      },
+    ]);
+
+    const result = await fetchCalendarUserAddresses({
+      account: {
+        serverUrl: 'https://example.com:2080/',
+        principalUrl: 'https://example.com:2080/principals/user@example.com/',
+        rootUrl: 'https://example.com:2080/',
+        accountType: 'caldav',
+      },
+    });
+
+    expect(result).toEqual(['mailto:user@example.com']);
+  });
+
+  it('should reject empty multistatus, non-multistatus, or multi-response without a match', async () => {
+    const account = {
+      serverUrl: 'https://example.com/',
+      principalUrl: 'https://example.com/principals/user/',
+      rootUrl: 'https://example.com/',
+      accountType: 'caldav' as const,
+    };
+
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        raw: { multistatus: {} },
+      },
+    ]);
+    await expect(fetchCalendarUserAddresses({ account })).rejects.toThrow(
+      'cannot find calendarUserAddresses',
+    );
+
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        href: 'https://example.com/principals/user/',
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        raw: '<html>login</html>',
+      },
+    ]);
+    await expect(fetchCalendarUserAddresses({ account })).rejects.toThrow(
+      'cannot find calendarUserAddresses',
+    );
+
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        href: '/principals/other-a/',
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        props: { calendarUserAddressSet: { href: 'mailto:a@example.com' } },
+      },
+      {
+        href: '/principals/other-b/',
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        props: { calendarUserAddressSet: { href: 'mailto:b@example.com' } },
+      },
+    ]);
+    await expect(fetchCalendarUserAddresses({ account })).rejects.toThrow(
+      'cannot find calendarUserAddresses',
+    );
+  });
+
   it('should throw when account is missing principalUrl', async () => {
     await expect(
       fetchCalendarUserAddresses({

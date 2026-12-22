@@ -16,13 +16,17 @@ import {
   cleanupFalsy,
   excludeHeaders,
   getDAVAttribute,
-  urlMatches,
   ensureTrailingSlash,
 } from './util/requestHelpers';
 import { getObjectUrl } from './util/objectUrl';
 import { getDAVUrlKey } from './util/syncHelpers';
-import { assertDAVDiscovery, assertDAVObjectResponses, getDAVText } from './util/responseHelpers';
-import { findMissingFieldNames, hasFields } from './util/typeHelpers';
+import {
+  assertDAVDiscovery,
+  assertDAVObjectResponses,
+  findDepthZeroResponse,
+  getDAVText,
+} from './util/responseHelpers';
+import { findMissingFieldNames, hasFields, hasOwn } from './util/typeHelpers';
 
 const debug = getLogger('tsdav:calendar');
 
@@ -85,10 +89,8 @@ export const fetchCalendarUserAddresses = async (params: {
     fetch: fetchOverride,
   });
 
-  const matched = responses.find((r) =>
-    urlMatches(account.principalUrl, r.href, account.principalUrl),
-  );
-  if (!matched || !matched.ok) {
+  const matched = findDepthZeroResponse(responses, account.principalUrl);
+  if (!matched || !matched.ok || (matched.raw != null && !matched.raw.multistatus)) {
     throw new Error('cannot find calendarUserAddresses');
   }
 
@@ -421,6 +423,7 @@ export const fetchCalendarObjects = async (params: {
     },
   ];
 
+  const calendarUrlKey = getDAVUrlKey(calendar.url, calendar.url);
   const calendarBaseUrl = ensureTrailingSlash(calendar.url);
   const expandProps =
     expand && timeRange
@@ -463,7 +466,9 @@ export const fetchCalendarObjects = async (params: {
     ? []
     : initialResponses.flatMap((res) => {
         if (typeof res.href !== 'string' || res.href.trim().length === 0) return [];
+        if (hasOwn(res.props?.resourcetype ?? {}, 'collection')) return [];
         const fullUrl = new URL(res.href, calendarBaseUrl).href;
+        if (getDAVUrlKey(fullUrl, calendar.url) === calendarUrlKey) return [];
         return urlFilter(fullUrl) ? [{ res, fullUrl }] : [];
       });
 
@@ -472,6 +477,7 @@ export const fetchCalendarObjects = async (params: {
       ? objectUrls
           .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
           .map((url) => new URL(url, calendarBaseUrl).href) // patch up to full url if url is not full
+          .filter((url) => getDAVUrlKey(url, calendar.url) !== calendarUrlKey)
           .filter(urlFilter) // custom filter function on calendar objects
       : filteredInitialResponses.map(({ fullUrl }) => fullUrl)
   ).map((url) => {

@@ -417,14 +417,86 @@ describe('isCollectionDirty', () => {
     ).rejects.toThrow('Collection status check failed: 401 Unauthorized');
   });
 
-  it('should throw when collection does not exist on server', async () => {
+  it('should accept a lone Depth: 0 response with a canonicalized or mismatched href', async () => {
     mockedPropfind.mockResolvedValue([
       {
-        href: 'http://example.com/other/',
+        href: 'http://example.com/canonical-col/',
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        props: { getctag: 'new-ctag' },
+      },
+    ]);
+
+    const result = await isCollectionDirty({
+      collection: { url: 'http://example.com/alias-col/', ctag: 'old-ctag' },
+    });
+
+    expect(result).toEqual({ isDirty: true, newCtag: 'new-ctag' });
+  });
+
+  it('should reject a non-multistatus 200 response', async () => {
+    mockedPropfind.mockResolvedValue([
+      {
+        href: 'http://example.com/col/',
         ok: true,
         status: 200,
         statusText: 'OK',
-        props: { getctag: 'ctag' },
+        raw: '<html>login</html>',
+      },
+    ]);
+
+    await expect(
+      isCollectionDirty({ collection: { url: 'http://example.com/col/' } }),
+    ).rejects.toThrow('Collection status check failed: expected a DAV multistatus response');
+  });
+
+  it('should report HTTP error even when error response href does not match collection URL', async () => {
+    mockedPropfind.mockResolvedValue([
+      {
+        href: '',
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        raw: 'Unauthorized',
+      },
+    ]);
+
+    await expect(
+      isCollectionDirty({ collection: { url: 'http://example.com/col/' } }),
+    ).rejects.toThrow('Collection status check failed: 401 Unauthorized');
+  });
+
+  it('should throw when collection does not exist on server', async () => {
+    mockedPropfind.mockResolvedValue([
+      {
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        raw: { multistatus: {} },
+      },
+    ]);
+
+    await expect(
+      isCollectionDirty({
+        collection: { url: 'http://example.com/missing/' },
+      }),
+    ).rejects.toThrow('Collection does not exist on server');
+
+    mockedPropfind.mockResolvedValue([
+      {
+        href: 'http://example.com/other-a/',
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        props: { getctag: 'ctag-a' },
+      },
+      {
+        href: 'http://example.com/other-b/',
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        props: { getctag: 'ctag-b' },
       },
     ]);
 

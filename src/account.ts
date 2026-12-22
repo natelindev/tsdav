@@ -7,12 +7,8 @@ import { propfind } from './request';
 import { DAVAccount } from './types/models';
 import { DigestUnsupportedError } from './util/digestAuth';
 import { fetch } from './util/fetch';
-import {
-  excludeHeaders,
-  mergeHeaders,
-  urlMatches,
-  ensureTrailingSlash,
-} from './util/requestHelpers';
+import { excludeHeaders, mergeHeaders, ensureTrailingSlash } from './util/requestHelpers';
+import { findDepthZeroResponse } from './util/responseHelpers';
 import { getDAVUrlKey } from './util/syncHelpers';
 import { findMissingFieldNames, hasFields } from './util/typeHelpers';
 
@@ -148,7 +144,7 @@ export const fetchPrincipalUrl = async (params: {
     );
   }
   debug(`Fetching principal url from path ${account.rootUrl}`);
-  const [response] = await propfind({
+  const responses = await propfind({
     url: account.rootUrl,
     props: {
       [`${DAVNamespaceShort.DAV}:current-user-principal`]: {},
@@ -159,7 +155,8 @@ export const fetchPrincipalUrl = async (params: {
     fetchOptions,
     fetch: fetchOverride,
   });
-  if (!response?.ok) {
+  const response = findDepthZeroResponse(responses, account.rootUrl);
+  if (!response?.ok || (response.raw != null && !response.raw.multistatus)) {
     debug(`Fetch principal url failed: ${response?.statusText ?? 'empty response'}`);
     if (response?.status === 401) {
       throw new Error(`Invalid credentials: PROPFIND ${account.rootUrl} returned 401 Unauthorized`);
@@ -206,10 +203,8 @@ export const fetchHomeUrl = async (params: {
     fetch: fetchOverride,
   });
 
-  const matched = responses.find((r) =>
-    urlMatches(account.principalUrl, r.href, account.principalUrl),
-  );
-  if (!matched || !matched.ok) {
+  const matched = findDepthZeroResponse(responses, account.principalUrl);
+  if (!matched || !matched.ok || (matched.raw != null && !matched.raw.multistatus)) {
     debug(
       `Fetch home url failed with status ${matched?.statusText} and error ${JSON.stringify(responses.map((r) => r.error))}`,
     );

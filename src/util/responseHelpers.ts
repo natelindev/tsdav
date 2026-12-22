@@ -1,4 +1,5 @@
 import { DAVResponse } from '../types/DAVTypes';
+import { ensureTrailingSlash, urlMatches } from './requestHelpers';
 import { hasOwn } from './typeHelpers';
 import { getDAVUrlKey } from './syncHelpers';
 
@@ -21,6 +22,33 @@ export const assertDAVMultistatus = (responses: DAVResponse[], context: string):
   ) {
     throw new Error(`${context}: missing href in DAV response`);
   }
+};
+
+/**
+ * Select the target response from a Depth: 0 PROPFIND.
+ *
+ * Per RFC 4918 §9.1 and §10.2, a Depth: 0 PROPFIND applies only to the
+ * Request-URI. Some servers (e.g. cPanel CalDAV on principal URLs) return a
+ * single 207 response whose `<D:href>` does not match the Request-URI.
+ * Prefer an href match, and fall back to the lone response when only one was
+ * returned (ignoring empty `<D:multistatus/>` wrappers).
+ */
+export const findDepthZeroResponse = (
+  responses: DAVResponse[],
+  targetUrl: string,
+): DAVResponse | undefined => {
+  const matched = responses.find(
+    (response) =>
+      urlMatches(targetUrl, response.href, targetUrl) ||
+      urlMatches(targetUrl, response.href, ensureTrailingSlash(targetUrl)),
+  );
+  if (matched) return matched;
+  if (responses.length !== 1) return undefined;
+  const [only] = responses;
+  if (only.raw?.multistatus && !only.raw.multistatus.response) {
+    return undefined;
+  }
+  return only;
 };
 
 export const assertDAVDiscovery = (responses: DAVResponse[], context: string): void => {

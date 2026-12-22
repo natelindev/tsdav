@@ -1069,6 +1069,180 @@ describe('audit regressions', () => {
       ).rejects.toThrow('VCard fetch failed: 500 Error');
     });
 
+    it('completes DAVClient.login() and fetchCalendarUserAddresses against cPanel Depth: 0 "/" principal hrefs (#291)', async () => {
+      const mockFetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+        const target = String(url);
+        const body = String(init?.body ?? '');
+        if (target.includes('/.well-known/')) {
+          return new Response('', { status: 404 });
+        }
+        if (body.includes('current-user-principal')) {
+          return xmlResponse(`<?xml version="1.0" encoding="UTF-8"?>
+            <D:multistatus xmlns:D="DAV:">
+              <D:response>
+                <D:href>/calendars/user@example.com/calendar/</D:href>
+                <D:propstat>
+                  <D:prop>
+                    <D:current-user-principal>
+                      <D:href>/principals/user@example.com/</D:href>
+                    </D:current-user-principal>
+                  </D:prop>
+                  <D:status>HTTP/1.1 200 OK</D:status>
+                </D:propstat>
+              </D:response>
+            </D:multistatus>`);
+        }
+        if (body.includes('calendar-home-set')) {
+          return xmlResponse(`<?xml version="1.0" encoding="UTF-8"?>
+            <D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+              <D:response>
+                <D:href>/</D:href>
+                <D:propstat>
+                  <D:prop>
+                    <C:calendar-home-set>
+                      <D:href>/calendars/user@example.com/</D:href>
+                    </C:calendar-home-set>
+                  </D:prop>
+                  <D:status>HTTP/1.1 200 OK</D:status>
+                </D:propstat>
+              </D:response>
+            </D:multistatus>`);
+        }
+        if (body.includes('calendar-user-address-set')) {
+          return xmlResponse(`<?xml version="1.0" encoding="UTF-8"?>
+            <D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+              <D:response>
+                <D:href>/</D:href>
+                <D:propstat>
+                  <D:prop>
+                    <C:calendar-user-address-set>
+                      <D:href>mailto:user@example.com</D:href>
+                    </C:calendar-user-address-set>
+                  </D:prop>
+                  <D:status>HTTP/1.1 200 OK</D:status>
+                </D:propstat>
+              </D:response>
+            </D:multistatus>`);
+        }
+        throw new Error(`Unexpected request: ${target}`);
+      });
+
+      const client = new DAVClient({
+        serverUrl: 'https://example.com:2080/calendars/user@example.com/calendar/',
+        credentials: { username: 'user@example.com', password: 'secret' },
+        authMethod: 'Basic',
+        defaultAccountType: 'caldav',
+        fetch: mockFetch,
+      });
+
+      await client.login();
+      expect(client.account?.principalUrl).toBe(
+        'https://example.com:2080/principals/user@example.com/',
+      );
+      expect(client.account?.homeUrl).toBe('https://example.com:2080/calendars/user@example.com/');
+
+      const addresses = await client.fetchCalendarUserAddresses();
+      expect(addresses).toEqual(['mailto:user@example.com']);
+    });
+
+    it('filters collection self-entries and sub-collections in fetchCalendarObjects with permissive urlFilter', async () => {
+      let step = 0;
+      const objects = await fetchCalendarObjects({
+        calendar: { url: 'https://example.com/dav/user%40host/work/' },
+        urlFilter: () => true,
+        fetch: async (_url, init) => {
+          step += 1;
+          const body = String(init?.body ?? '');
+          if (step === 1) {
+            return xmlResponse(`<d:multistatus xmlns:d="DAV:">
+              <d:response>
+                <d:href>/dav/user@host/work/</d:href>
+                <d:propstat><d:prop><d:getetag>"dir"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+              </d:response>
+              <d:response>
+                <d:href>/dav/user@host/work/sub/</d:href>
+                <d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+              </d:response>
+              <d:response>
+                <d:href>/dav/user@host/work/uid-without-ext</d:href>
+                <d:propstat><d:prop><d:getetag>"e1"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+              </d:response>
+            </d:multistatus>`);
+          }
+          expect(body).not.toContain('/work/</d:href>');
+          expect(body).not.toContain('/work/sub/</d:href>');
+          return xmlResponse(`<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+            <d:response>
+              <d:href>/dav/user%40host/work/uid-without-ext</d:href>
+              <d:propstat>
+                <d:prop><d:getetag>"e1"</d:getetag><c:calendar-data>BEGIN:VCALENDAR\nEND:VCALENDAR</c:calendar-data></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+          </d:multistatus>`);
+        },
+      });
+
+      expect(objects).toEqual([
+        {
+          url: 'https://example.com/dav/user%40host/work/uid-without-ext',
+          etag: '"e1"',
+          data: 'BEGIN:VCALENDAR\nEND:VCALENDAR',
+        },
+      ]);
+    });
+
+    it('prefers matching href in multi-response Depth: 0 PROPFIND for fetchPrincipalUrl and supportedReportSet', async () => {
+      const account = await createAccount({
+        account: {
+          serverUrl: 'https://example.com/dav/',
+          rootUrl: 'https://example.com/dav/',
+          homeUrl: 'https://example.com/calendars/alice/',
+          accountType: 'caldav',
+        },
+        fetch: async () =>
+          xmlResponse(`<d:multistatus xmlns:d="DAV:">
+            <d:response>
+              <d:href>/dav/other/</d:href>
+              <d:propstat>
+                <d:prop><d:current-user-principal><d:href>/principals/wrong/</d:href></d:current-user-principal></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+            <d:response>
+              <d:href>/dav/</d:href>
+              <d:propstat>
+                <d:prop><d:current-user-principal><d:href>/principals/alice/</d:href></d:current-user-principal></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+          </d:multistatus>`),
+      });
+      expect(account.principalUrl).toBe('https://example.com/principals/alice/');
+
+      const reports = await supportedReportSet({
+        collection: { url: 'https://example.com/calendars/alice/work/' },
+        fetch: async () =>
+          xmlResponse(`<d:multistatus xmlns:d="DAV:">
+            <d:response>
+              <d:href>/calendars/alice/other/</d:href>
+              <d:propstat>
+                <d:prop><d:supported-report-set><d:supported-report><d:report><d:wrong-report/></d:report></d:supported-report></d:supported-report-set></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+            <d:response>
+              <d:href>/calendars/alice/work/</d:href>
+              <d:propstat>
+                <d:prop><d:supported-report-set><d:supported-report><d:report><d:sync-collection/></d:report></d:supported-report></d:supported-report-set></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+          </d:multistatus>`),
+      });
+      expect(reports).toEqual(['syncCollection']);
+    });
+
     it('resolves globalThis.fetch dynamically after module import', async () => {
       const stub = vi.fn().mockResolvedValue(new Response('stubbed', { status: 200 }));
       vi.stubGlobal('fetch', stub);
