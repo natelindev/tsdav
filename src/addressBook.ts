@@ -15,8 +15,13 @@ import {
 } from './util/requestHelpers';
 import { getObjectUrl } from './util/objectUrl';
 import { getDAVUrlKey } from './util/syncHelpers';
-import { assertDAVDiscovery, assertDAVObjectResponses, getDAVText } from './util/responseHelpers';
-import { findMissingFieldNames, hasFields } from './util/typeHelpers';
+import {
+  assertDAVDiscovery,
+  assertDAVMultistatus,
+  assertDAVObjectResponses,
+  getDAVText,
+} from './util/responseHelpers';
+import { findMissingFieldNames, hasFields, hasOwn } from './util/typeHelpers';
 
 const debug = getLogger('tsdav:addressBook');
 
@@ -218,24 +223,44 @@ export const fetchVCards = async (params: {
 
   let initialResponses: DAVResponse[] = [];
   if (!objectUrls) {
-    initialResponses = await addressBookQuery({
-      url: addressBook.url,
-      props: {
-        [`${DAVNamespaceShort.DAV}:getetag`]: {},
-        ...(!useMultiGet ? { [`${DAVNamespaceShort.CARDDAV}:address-data`]: {} } : {}),
-      },
-      depth: '1',
-      headers: excludeHeaders(headers, headersToExclude),
-      headersToExclude,
-      fetchOptions,
-      fetch: fetchOverride,
-    });
+    if (useMultiGet) {
+      // List the address book with a plain PROPFIND (as vdirsyncer does) rather than an
+      // addressbook-query: some servers (e.g. OX App Suite, used by mailbox.org) answer
+      // the query's default FN prop-filter with an empty multistatus.
+      initialResponses = await propfind({
+        url: addressBook.url,
+        props: {
+          [`${DAVNamespaceShort.DAV}:getetag`]: {},
+          [`${DAVNamespaceShort.DAV}:resourcetype`]: {},
+        },
+        depth: '1',
+        headers: excludeHeaders(headers, headersToExclude),
+        headersToExclude,
+        fetchOptions,
+        fetch: fetchOverride,
+      });
+      assertDAVMultistatus(initialResponses, 'VCard fetch failed');
+    } else {
+      initialResponses = await addressBookQuery({
+        url: addressBook.url,
+        props: {
+          [`${DAVNamespaceShort.DAV}:getetag`]: {},
+          [`${DAVNamespaceShort.CARDDAV}:address-data`]: {},
+        },
+        depth: '1',
+        headers: excludeHeaders(headers, headersToExclude),
+        headersToExclude,
+        fetchOptions,
+        fetch: fetchOverride,
+      });
+    }
   }
 
   const filteredInitialResponses = objectUrls
     ? []
     : initialResponses.flatMap((res) => {
         if (typeof res.href !== 'string' || res.href.trim().length === 0) return [];
+        if (hasOwn(res.props?.resourcetype ?? {}, 'collection')) return [];
         const fullUrl = new URL(res.href, collectionBaseUrl).href;
         if (getDAVUrlKey(fullUrl, addressBook.url) === collectionUrlKey) return [];
         return urlFilter(fullUrl) ? [{ res, fullUrl }] : [];

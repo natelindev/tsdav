@@ -7,6 +7,22 @@ export const assertDAVResponses = (responses: DAVResponse[], context: string): v
   if (failed) throw new Error(`${context}: ${failed.status} ${failed.statusText}`);
 };
 
+export const assertDAVMultistatus = (responses: DAVResponse[], context: string): void => {
+  assertDAVResponses(responses, context);
+  if (responses.some((response) => response.raw != null && !response.raw.multistatus)) {
+    throw new Error(`${context}: expected a DAV multistatus response`);
+  }
+  if (
+    responses.some(
+      (response) =>
+        response.raw?.multistatus?.response &&
+        (typeof response.href !== 'string' || !response.href),
+    )
+  ) {
+    throw new Error(`${context}: missing href in DAV response`);
+  }
+};
+
 export const assertDAVDiscovery = (responses: DAVResponse[], context: string): void => {
   assertDAVResponses(responses, context);
   for (const response of responses) {

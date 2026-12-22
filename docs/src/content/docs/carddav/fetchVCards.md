@@ -37,4 +37,4 @@ array of [DAVVCard](/types/davvcard/)
 
 ### Behavior
 
-a mix of [addressBookMultiGet](/carddav/addressbookmultiget/) and [addressBookQuery](/carddav/addressbookquery/), you can specify objectUrls here.
+Unless `objectUrls` are given, `fetchVCards` lists the address book with a `PROPFIND` (Depth `1`), skipping the collection itself and sub-collections, and then fetches the vCards with [addressBookMultiGet](/carddav/addressbookmultiget/). Listing via `PROPFIND` avoids `addressbook-query` default `FN` filter incompatibilities on servers such as OX App Suite (used by mailbox.org). When `useMultiGet` is `false` and `objectUrls` are not provided, it uses a single [addressBookQuery](/carddav/addressbookquery/) instead.

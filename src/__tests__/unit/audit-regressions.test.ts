@@ -979,6 +979,96 @@ describe('audit regressions', () => {
       }
     });
 
+    it('lists vCards via PROPFIND Depth 1 end-to-end and rejects non-multistatus listing errors', async () => {
+      const methods: string[] = [];
+      const mockFetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        methods.push(String(init?.method));
+        const body = String(init?.body ?? '');
+        if (init?.method === 'PROPFIND') {
+          expect(new Headers(init.headers).get('depth')).toBe('1');
+          expect(body).toContain('getetag');
+          expect(body).toContain('resourcetype');
+          return xmlResponse(`<d:multistatus xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav">
+            <d:response>
+              <d:href>/ab/contacts/</d:href>
+              <d:propstat>
+                <d:prop><d:resourcetype><d:collection/><card:addressbook/></d:resourcetype></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+            <d:response>
+              <d:href>/ab/contacts/sub/</d:href>
+              <d:propstat>
+                <d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+            <d:response>
+              <d:href>/ab/contacts/no-fn.vcf</d:href>
+              <d:propstat>
+                <d:prop><d:getetag>"v1"</d:getetag><d:resourcetype/></d:prop>
+                <d:status>HTTP/1.1 200 OK</d:status>
+              </d:propstat>
+            </d:response>
+          </d:multistatus>`);
+        }
+        expect(init?.method).toBe('REPORT');
+        expect(body).toContain('addressbook-multiget');
+        expect(body).not.toContain('addressbook-query');
+        expect(body).not.toContain('/ab/contacts/sub/');
+        return xmlResponse(`<d:multistatus xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav">
+          <d:response>
+            <d:href>/ab/contacts/no-fn.vcf</d:href>
+            <d:propstat>
+              <d:prop>
+                <d:getetag>"v1"</d:getetag>
+                <card:address-data>BEGIN:VCARD\nVERSION:3.0\nUID:no-fn\nEND:VCARD</card:address-data>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+          </d:response>
+        </d:multistatus>`);
+      });
+
+      const client = new DAVClient({
+        serverUrl: 'https://example.com/',
+        credentials: { username: 'alice', password: 'secret' },
+        authMethod: 'Basic',
+        fetch: mockFetch,
+      });
+
+      const vcards = await client.fetchVCards({
+        addressBook: { url: 'https://example.com/ab/contacts/' },
+      });
+
+      expect(methods).toEqual(['PROPFIND', 'REPORT']);
+      expect(vcards).toEqual([
+        {
+          url: 'https://example.com/ab/contacts/no-fn.vcf',
+          etag: '"v1"',
+          data: 'BEGIN:VCARD\nVERSION:3.0\nUID:no-fn\nEND:VCARD',
+        },
+      ]);
+
+      await expect(
+        fetchVCards({
+          addressBook: { url: 'https://example.com/ab/contacts/' },
+          fetch: async () =>
+            new Response('<html>login</html>', {
+              status: 200,
+              headers: { 'content-type': 'text/html' },
+            }),
+        }),
+      ).rejects.toThrow('VCard fetch failed: expected a DAV multistatus response');
+
+      await expect(
+        fetchVCards({
+          addressBook: { url: 'https://example.com/ab/contacts/' },
+          fetch: async () => new Response('Server Error', { status: 500, statusText: 'Error' }),
+        }),
+      ).rejects.toThrow('VCard fetch failed: 500 Error');
+    });
+
     it('resolves globalThis.fetch dynamically after module import', async () => {
       const stub = vi.fn().mockResolvedValue(new Response('stubbed', { status: 200 }));
       vi.stubGlobal('fetch', stub);
