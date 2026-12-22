@@ -31,4 +31,4 @@ const { isDirty, newCtag } = await isCollectionDirty({
 
 ### Behavior
 
-use PROPFIND to fetch new ctag of the collection and compare it with current ctag, if the ctag changed, it means collection changed.
+Sends a `Depth: 0` `PROPFIND` request to fetch the collection's `getctag` and compares it with `collection.ctag`. It prefers a response matching `collection.url`, accepts a lone `Depth: 0` multistatus response if the server canonicalizes the `href`, and rejects HTTP errors or non-multistatus responses.

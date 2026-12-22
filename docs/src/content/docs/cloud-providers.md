@@ -73,6 +73,14 @@ Some cloud providers' APIs are not very standard, they might includes several qu
 
 1. Object deletion will result in original object be renamed rather than actual deletion. This can cause problems at times.
 
+##### cPanel
+
+1. Principal `Depth: 0` `PROPFIND` responses on cPanel CalDAV may return `<D:href>/</D:href>` instead of the requested principal path. `tsdav` handles this automatically in `fetchHomeUrl` and `fetchCalendarUserAddresses` by accepting a lone `Depth: 0` multistatus response.
+
+##### OX App Suite (mailbox.org)
+
+1. OX App Suite responds with an empty multistatus to `addressbook-query` requests using the default `FN` property filter. `fetchVCards` lists address books with a `Depth: 1` `PROPFIND` by default (when `useMultiGet` is `true`) to avoid this issue.
+
 ### Platform Specifics
 
 #### KaiOS (mozSystem)

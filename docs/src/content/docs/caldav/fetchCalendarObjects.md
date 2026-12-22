@@ -45,7 +45,7 @@ array of [DAVCalendarObject](/types/davcalendarobject/)
 
 a mix of [calendarMultiGet](/caldav/calendarmultiget/) and [calendarQuery](/caldav/calendarquery/), you can specify both filters and objectUrls here.
 
-The default query selects `VEVENT` resources. For a complete collection snapshot, pass
-`filters: { "comp-filter": { _attributes: { name: "VCALENDAR" } } }` and a `urlFilter` that
-accepts every object URL except the collection URL, including extensionless resources. Built-in
-calendar sync and account loading use this complete query.
+The default query selects `VEVENT` resources. The collection URL itself and any sub-collections
+are skipped automatically. For a complete collection snapshot (including extensionless resources),
+pass `filters: { "comp-filter": { _attributes: { name: "VCALENDAR" } } }` and `urlFilter: () => true`.
+Built-in calendar sync and account loading use this complete query.
