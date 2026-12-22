@@ -1,6 +1,5 @@
 ---
 title: 'calendarMultiGet'
-sidebar_position: 2
 description: "Retrieve specific calendar objects in bulk using RFC 4791 calendar-multiget REPORT."
 ---
 
@@ -8,7 +7,7 @@ description: "Retrieve specific calendar objects in bulk using RFC 4791 calendar
 
 calendarMultiGet is used to retrieve specific calendar object resources from within a collection.
 
-If the Request-URI is a calendar object resource. This method is similar to the [calendarQuery](./calendarQuery.md), except that it takes a list of calendar object urls, instead of a filter, to determine which calendar objects to return.
+If the Request-URI is a calendar object resource. This method is similar to the [calendarQuery](/caldav/calendarquery/), except that it takes a list of calendar object urls, instead of a filter, to determine which calendar objects to return.
 
 ```ts
 // fetch 2 specific objects from one calendar
@@ -31,20 +30,21 @@ const calendarObjects = await calendarMultiGet({
 
 ### Arguments
 
-- `url` **required**, url of CALDAV server
-- `objectUrls` **required**, urls of calendar object to get
-- `depth` **required**, [DAVDepth](../types/DAVDepth.md) of the request
-- `props` [CALDAV prop element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.6.4) in [ElementCompact](../types/ElementCompact.md) form
-- `filters` [CALDAV filter element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.7) in [ElementCompact](../types/ElementCompact.md) form
+- `url` **required**, url of CalDAV collection
+- `props` **required**, [CALDAV prop element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.6.4) in [ElementCompact](/types/elementcompact/) form
+- `depth` **required**, [DAVDepth](/types/davdepth/) of the request
+- `objectUrls` urls of calendar objects to get
+- `filters` [CALDAV filter element](https://datatracker.ietf.org/doc/html/rfc4791#section-9.7) in [ElementCompact](/types/elementcompact/) form
 - `timezone` timezone of the calendar
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVCalendarObject](../types/DAVCalendarObject.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-send caldav:calendar-multiget REPORT request and parse the response xml to extract an array of [DAVCalendarObject](../types/DAVCalendarObject.md) data.
+send `caldav:calendar-multiget` REPORT request and parse the response xml into an array of [DAVResponse](/types/davresponse/).

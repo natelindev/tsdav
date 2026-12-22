@@ -1,12 +1,11 @@
 ---
 title: 'collectionQuery'
-sidebar_position: 1
 description: "Query collection child resources and properties."
 ---
 
 ## `collectionQuery`
 
-query on [DAVCollection](../../types/DAVCollection.md)
+query on [DAVCollection](/types/davcollection/)
 
 ```ts
 const result = await collectionQuery({
@@ -36,7 +35,7 @@ const result = await collectionQuery({
 
 - `url` **required**, collection url
 - `body` **required**, query request body
-- `depth` [DAVDepth](../../types/DAVDepth.md)
+- `depth` [DAVDepth](/types/davdepth/)
 - `defaultNamespace` defaults to `DAVNamespaceShort.DAV`, default namespace for the the request body
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
@@ -45,11 +44,11 @@ const result = await collectionQuery({
 
 ### Return Value
 
-array of [DAVResponse](../../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-Sends a REPORT request to the target collection and parses the response XML into an array of [DAVResponse](../../types/DAVResponse.md).
+Sends a REPORT request to the target collection and parses the response XML into an array of [DAVResponse](/types/davresponse/).
 
 ### Error Handling
 

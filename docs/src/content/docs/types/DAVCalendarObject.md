@@ -7,4 +7,4 @@ description: "TypeScript type definition for DAVCalendarObject representing a ca
 export type DAVCalendarObject = DAVObject;
 ```
 
-alias of [DAVObject](DAVObject.md)
+alias of [DAVObject](/types/davobject/)

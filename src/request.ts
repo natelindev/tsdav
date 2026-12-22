@@ -6,19 +6,20 @@ import { DAVDepth, DAVPropStat, DAVRequest, DAVResponse } from './types/DAVTypes
 import { fetch } from './util/fetch';
 import { mergeDAVProps, parseDAVXML } from './util/xml';
 import { cleanupFalsy, excludeHeaders, getDAVAttribute, mergeHeaders } from './util/requestHelpers';
+import { getDAVText } from './util/responseHelpers';
 
 const debug = getLogger('tsdav:request');
 
 type RawProp = {
   prop?: Record<string, any>;
   propNamespaces?: Record<string, string>;
-  status?: string;
+  status?: unknown;
   error?: Record<string, any>;
   responsedescription?: string;
 };
 type RawResponse = {
-  href: string;
-  status?: string;
+  href: unknown;
+  status?: unknown;
   ok: boolean;
   error: { [key: string]: any };
   responsedescription: string;
@@ -26,9 +27,10 @@ type RawResponse = {
 };
 
 const parseStatusLine = (
-  statusLine?: string,
+  statusLine?: unknown,
 ): { status: number; statusText: string } | undefined => {
-  const match = /^\S+\s+(?<status>\d{3})(?:\s+(?<statusText>.*))?$/.exec(statusLine?.trim() ?? '');
+  const text = getDAVText(statusLine)?.trim() ?? '';
+  const match = /^\S+\s+(?<status>\d{3})(?:\s+(?<statusText>.*))?$/.exec(text);
   const status = match?.groups?.status;
   const statusText = match?.groups?.statusText;
   return status ? { status: Number.parseInt(status, 10), statusText: statusText ?? '' } : undefined;
@@ -106,7 +108,7 @@ export const davRequest = async (params: {
 
   const mergedHeaders = excludeHeaders(
     mergeHeaders(
-      { 'Content-Type': 'text/xml;charset=UTF-8' },
+      xmlBody != null ? { 'Content-Type': 'text/xml;charset=UTF-8' } : undefined,
       cleanupFalsy(headers),
       fetchOptions.headers,
     ),
@@ -176,14 +178,16 @@ export const davRequest = async (params: {
     ? result.multistatus.response
     : [result.multistatus.response];
 
-  return responseBodies.map((responseBody) => {
+  return responseBodies.flatMap((responseBody) => {
     if (!responseBody) {
-      return {
-        raw: result,
-        status: davResponse.status,
-        statusText: davResponse.statusText,
-        ok: davResponse.ok,
-      };
+      return [
+        {
+          raw: result,
+          status: davResponse.status,
+          statusText: davResponse.statusText,
+          ok: davResponse.ok,
+        },
+      ];
     }
 
     const rawPropStats = Array.isArray(responseBody.propstat)
@@ -208,18 +212,20 @@ export const davRequest = async (params: {
       propStats.length > 0 && propStats.every((stat) => !stat.ok) ? propStats[0] : undefined;
     const parsedStatus = parseStatusLine(responseBody.status) ?? failedStatus;
     const status = parsedStatus?.status ?? davResponse.status;
+    const mergedProps = mergeDAVProps(propStats);
+    const rawHrefs = Array.isArray(responseBody.href) ? responseBody.href : [responseBody.href];
 
-    return {
+    return rawHrefs.map((rawHref) => ({
       raw: result,
-      href: responseBody.href,
+      href: getDAVText(rawHref),
       status,
       statusText: parsedStatus?.statusText ?? davResponse.statusText,
       ok: status >= 200 && status < 300,
       error: responseBody.error,
       responsedescription: responseBody.responsedescription,
       propStats,
-      props: mergeDAVProps(propStats),
-    };
+      props: mergedProps,
+    }));
   });
 };
 

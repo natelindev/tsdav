@@ -312,6 +312,20 @@ const protectionScopes = (challenge: DigestChallenge, url: URL): string[] => {
     });
 };
 
+const matchesScope = (url: URL, scope: string): boolean => {
+  const scopeUrl = new URL(scope);
+  if (url.origin !== scopeUrl.origin) return false;
+  const scopePath = scopeUrl.pathname;
+  if (scopeUrl.search) {
+    return url.pathname === scopePath && url.search === scopeUrl.search;
+  }
+  if (scopePath === '/') return true;
+  if (scopePath.endsWith('/')) {
+    return url.pathname.startsWith(scopePath);
+  }
+  return url.pathname === scopePath || url.pathname.startsWith(`${scopePath}/`);
+};
+
 export const createDigestAuthState = (active = true): DigestAuthState => ({
   active,
   challenges: new Map(),
@@ -345,15 +359,30 @@ export const createDigestFetch = (params: {
   const requestFetch = fetchOverride ?? fetch;
   const state = params.state ?? createDigestAuthState();
 
+  const findSession = (url: URL): DigestSession | undefined => {
+    const sessions = state.challenges.get(url.origin);
+    if (!sessions) return undefined;
+    let best: DigestSession | undefined;
+    let bestLength = -1;
+    for (const session of sessions) {
+      for (const scope of session.scopes) {
+        if (matchesScope(url, scope) && scope.length > bestLength) {
+          best = session;
+          bestLength = scope.length;
+        }
+      }
+    }
+    return best;
+  };
+
   const authorize = async (
     init: RequestInit,
     url: URL,
     method: string,
     uri: string,
+    explicitSession?: DigestSession,
   ): Promise<RequestInit> => {
-    const entry = state.challenges
-      .get(url.origin)
-      ?.find((session) => session.scopes.some((scope) => url.href.startsWith(scope)));
+    const entry = explicitSession ?? findSession(url);
     if (!entry) return withoutAuthorization(init);
     // Take the counter before any await, so parallel requests never share one.
     entry.nc += 1;
@@ -372,8 +401,8 @@ export const createDigestFetch = (params: {
     return { ...init, headers };
   };
 
-  // Store the Digest challenge of a 401 from `origin`; false if there is none to answer.
-  const acceptChallenge = (response: Response, url: URL): boolean => {
+  // Store the Digest challenge of a 401 from `origin`; undefined if there is none to answer.
+  const acceptChallenge = (response: Response, url: URL): DigestSession | undefined => {
     const header = response.headers.get('www-authenticate');
     const options = {
       unlessBasic: !state.active,
@@ -383,14 +412,14 @@ export const createDigestFetch = (params: {
         selectDigestChallenge(header, { ...options, allowSHA256: false })) ||
       selectDigestChallenge(header, options);
     if (!challenge) {
-      return false;
+      return undefined;
     }
     // Fail on a missing WebCrypto before the client is switched to Digest.
     try {
       getCrypto(challenge.algorithm);
     } catch (err) {
       // Automatic negotiation must not change Basic's behavior on older runtimes.
-      if (!state.active && err instanceof DigestUnsupportedError) return false;
+      if (!state.active && err instanceof DigestUnsupportedError) return undefined;
       throw err;
     }
     if (!state.active) {
@@ -408,16 +437,21 @@ export const createDigestFetch = (params: {
         session.challenge.algorithm === challenge.algorithm &&
         session.challenge.nonce === challenge.nonce,
     );
+    const nextSession: DigestSession = known
+      ? Object.assign(known, { challenge, scopes })
+      : {
+          challenge,
+          scopes,
+          nc: 0,
+          cnonce: createCnonce(),
+        };
     state.challenges.set(url.origin, [
-      {
-        challenge,
-        scopes,
-        nc: known?.nc ?? 0,
-        cnonce: known?.cnonce ?? createCnonce(),
-      },
-      ...sessions.filter((session) => session.challenge.realm !== challenge.realm),
+      nextSession,
+      ...sessions.filter(
+        (session) => session !== nextSession && session.challenge.realm !== challenge.realm,
+      ),
     ]);
-    return true;
+    return nextSession;
   };
 
   // One request to `url`, plus the retry that answers a Digest challenge
@@ -427,21 +461,24 @@ export const createDigestFetch = (params: {
     init: RequestInit,
     url: URL,
     retry: boolean,
+    explicitSession?: DigestSession,
   ): Promise<Response> => {
     const method = (init.method ?? 'GET').toUpperCase();
     const uri = `${url.pathname}${url.search}`;
 
-    const response = await requestFetch(input, await authorize(init, url, method, uri));
-    if (
-      response.status !== 401 ||
-      !retry ||
-      !isReplayable(init.body) ||
-      !acceptChallenge(response, url)
-    ) {
+    const response = await requestFetch(
+      input,
+      await authorize(init, url, method, uri, explicitSession),
+    );
+    if (response.status !== 401 || !retry || !isReplayable(init.body)) {
+      return response;
+    }
+    const challengedSession = acceptChallenge(response, url);
+    if (!challengedSession) {
       return response;
     }
     await response.body?.cancel().catch(() => undefined);
-    return requestFetch(input, await authorize(init, url, method, uri));
+    return requestFetch(input, await authorize(init, url, method, uri, challengedSession));
   };
 
   return async (input, init = {}) => {
@@ -451,25 +488,28 @@ export const createDigestFetch = (params: {
     // Explicit cookie credentials remain under the caller's control.
     if (state.active) init = { ...init, credentials: init.credentials ?? 'omit' };
     // Set when the Basic request below was answered with the switch to Digest.
-    let challenged = false;
+    let challengedSession: DigestSession | undefined;
     if (!state.active) {
       // Basic auth: one plain request, fetch follows redirects itself. Only a
       // 401 from the original origin can switch the client to Digest.
       const response = await requestFetch(input, init);
+      const responseUrl = toURL(response.url ?? '') ?? url;
       if (
         response.status !== 401 ||
         !isReplayable(init.body) ||
         // A custom fetch may report no URL or a relative one; assume no redirect then.
-        (toURL(response.url ?? '') ?? url).origin !== url.origin ||
-        !acceptChallenge(response, toURL(response.url) ?? url)
+        responseUrl.origin !== url.origin
       ) {
         return response;
       }
+      challengedSession = acceptChallenge(response, responseUrl);
+      if (!challengedSession) {
+        return response;
+      }
       await response.body?.cancel().catch(() => undefined);
-      challenged = true;
       init = { ...init, credentials: init.credentials ?? 'omit' };
       // Native fetch may have followed a same-origin redirect before negotiation.
-      const finalUrl = toURL(response.url) ?? url;
+      const finalUrl = responseUrl;
       if (finalUrl.href !== url.href) {
         const method = (init.method ?? 'GET').toUpperCase();
         if (method !== 'GET' && method !== 'HEAD') {
@@ -478,11 +518,17 @@ export const createDigestFetch = (params: {
               'Set serverUrl and collection URLs to their canonical locations.',
           );
         }
-        return request(finalUrl.href, { ...init, redirect: 'error' }, finalUrl, false);
+        return request(
+          finalUrl.href,
+          { ...init, redirect: 'error' },
+          finalUrl,
+          false,
+          challengedSession,
+        );
       }
     }
     if ((init.redirect ?? 'follow') !== 'follow' || !isReplayable(init.body)) {
-      return request(input, init, url, !challenged);
+      return request(input, init, url, !challengedSession, challengedSession);
     }
 
     let target: RequestInfo | URL = input;
@@ -492,8 +538,8 @@ export const createDigestFetch = (params: {
     for (let redirects = 0; ; redirects += 1) {
       const response = leftOrigin
         ? await requestFetch(target, targetInit)
-        : await request(target, targetInit, targetUrl, !challenged);
-      challenged = false;
+        : await request(target, targetInit, targetUrl, !challengedSession, challengedSession);
+      challengedSession = undefined;
       if (response.type === 'opaqueredirect') {
         // A browser hides both Location and the redirect status. Replaying a write
         // can duplicate it, and a 303 may have changed its method. Only GET/HEAD
@@ -513,9 +559,16 @@ export const createDigestFetch = (params: {
         if (!finalUrl || finalUrl.origin !== url.origin || leftOrigin || resolved.status !== 401) {
           return resolved;
         }
-        if (!acceptChallenge(resolved, finalUrl)) return resolved;
+        const resolvedSession = acceptChallenge(resolved, finalUrl);
+        if (!resolvedSession) return resolved;
         await resolved.body?.cancel().catch(() => undefined);
-        return request(finalUrl.href, { ...targetInit, redirect: 'error' }, finalUrl, false);
+        return request(
+          finalUrl.href,
+          { ...targetInit, redirect: 'error' },
+          finalUrl,
+          false,
+          resolvedSession,
+        );
       }
       const location = response.headers.get('location');
       if (!REDIRECT_STATUSES.includes(response.status) || !location) {

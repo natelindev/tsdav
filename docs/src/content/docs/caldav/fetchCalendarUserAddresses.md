@@ -1,6 +1,5 @@
 ---
 title: 'fetchCalendarUserAddresses'
-sidebar_position: 4
 description: "Fetch CalDAV user calendar addresses (mailto URIs) from the user principal."
 ---
 
@@ -28,6 +27,7 @@ const addresses = await fetchCalendarUserAddresses({
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

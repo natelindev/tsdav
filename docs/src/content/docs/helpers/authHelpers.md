@@ -3,11 +3,9 @@ title: 'AuthHelpers'
 description: "Authentication utility functions for Basic, Bearer, and Digest credentials."
 ---
 
-# AuthHelpers
-
 ### getBasicAuthHeaders
 
-convert the `username:password` into base64 auth header string:
+Convert `username:password` into a base64 `authorization` header. Returns `{}` if both `username` and `password` are omitted.
 
 ```ts
 const result = getBasicAuthHeaders({
@@ -26,7 +24,7 @@ const result = getBasicAuthHeaders({
 
 ### fetchOauthTokens
 
-fetch oauth token using code obtained from oauth2 authorization code grant
+Fetch OAuth tokens using the code obtained from an OAuth 2.0 authorization code grant. Optionally accepts `fetchOptions?: RequestInit` and `fetchOverride?: typeof fetch` as 2nd and 3rd arguments.
 
 ```ts
 const tokens = await fetchOauthTokens({
@@ -53,7 +51,7 @@ const tokens = await fetchOauthTokens({
 
 ### refreshAccessToken
 
-using refresh token to fetch access token from given token endpoint
+Use a refresh token to fetch a fresh access token from the token endpoint. Optionally accepts `fetchOptions?: RequestInit` and `fetchOverride?: typeof fetch` as 2nd and 3rd arguments.
 
 ```ts
 const result = await refreshAccessToken({
@@ -75,7 +73,7 @@ const result = await refreshAccessToken({
 
 ### getOauthHeaders
 
-the combination of `fetchOauthTokens` and `refreshAccessToken`, it will return the authorization header needed for authorizing the requests as well as automatically renewing the access token using refresh token obtained from server when it expires.
+Combines `fetchOauthTokens` and `refreshAccessToken` to return an `authorization` header and automatically renew expired access tokens. Optionally accepts `fetchOptions?: RequestInit` and `fetchOverride?: typeof fetch` as 2nd and 3rd arguments.
 
 ```ts
 const result = await getOauthHeaders({
@@ -213,6 +211,27 @@ are not implemented. Credentials are hashed as UTF-8. `Authentication-Info`/`nex
 is not processed; nonce rotation is handled by the next 401. Stream request bodies are
 not retried. Use HTTPS to protect authentication and calendar/contact data in transit.
 
+### DigestUnsupportedError
+
+Exported error class thrown when explicit Digest authentication (`authMethod: 'Digest'`) requires a WebCrypto API (`globalThis.crypto.getRandomValues` or `crypto.subtle` for SHA-256) that is unavailable in the current runtime.
+
+```ts
+import { createDAVClient, DigestUnsupportedError } from 'tsdav';
+
+try {
+  await createDAVClient({
+    serverUrl: 'https://baikal.example.com/dav.php/',
+    credentials: { username: 'user', password: 'password' },
+    authMethod: 'Digest',
+    defaultAccountType: 'caldav',
+  });
+} catch (error) {
+  if (error instanceof DigestUnsupportedError) {
+    // Provide WebCrypto or run in a supported runtime
+  }
+}
+```
+
 ### Custom authentication
 
 Pass an `authFunction` to return your request headers. It receives `DAVCredentials`,
@@ -220,7 +239,7 @@ including any additional values you supply in `customData`.
 
 ### getBearerAuthHeaders
 
-Generate Bearer authorization headers from an access token (useful for OIDC providers such as Nextcloud when supported).
+Generate Bearer authorization headers from an access token (useful for OIDC providers such as Nextcloud when supported). Returns `{}` when `accessToken` is missing or empty.
 
 ```ts
 const result = getBearerAuthHeaders({

@@ -316,16 +316,27 @@ export class DAVClient {
   }) {
     const mergedFetchOptions = mergeFetchOptions(this.fetchOptions, params?.fetchOptions);
     await this.authenticate(false, mergedFetchOptions, params?.fetch ?? this.fetchOverride);
+    const defaultHeaders = mergeHeaders(this.authHeaders, this.fetchOptions?.headers);
+    const { headers: _mergedHeaders, ...restMergedFetchOptions } = mergedFetchOptions;
+    const effectiveFetchOptions: RequestInit =
+      params?.fetchOptions?.headers != null
+        ? { ...restMergedFetchOptions, headers: params.fetchOptions.headers }
+        : restMergedFetchOptions;
     return {
       url: this.serverUrl,
-      headers: this.authHeaders,
+      headers: defaultHeaders,
       account: this.account,
-      fetchOptions: mergedFetchOptions,
+      fetchOptions: effectiveFetchOptions,
       fetch: authFetch(
         this,
         params?.fetch,
         params?.headersToExclude,
-        mergeHeaders(params?.headers, params?.init?.headers, mergedFetchOptions.headers),
+        mergeHeaders(
+          this.fetchOptions?.headers,
+          params?.headers,
+          params?.init?.headers,
+          params?.fetchOptions?.headers,
+        ),
       ),
     };
   }

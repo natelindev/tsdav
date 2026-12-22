@@ -1,13 +1,13 @@
 <p align="center">
-  <img width="300" height="200" src="https://github.com/natelindev/tsdav/blob/main/docs/static/img/logo.svg">
+  <img alt="tsdav" width="300" height="200" src="https://raw.githubusercontent.com/natelindev/tsdav/main/docs/src/assets/logo.svg">
 </p>
 <p align="center">
 webdav request made easy
 </p>
 
 <p align="center">
-  <a href="https://bundlephobia.com/result?p=tsdav">
-    <img alt="Bundlephobia" src="https://img.shields.io/bundlephobia/minzip/tsdav?style=for-the-badge&labelColor=24292e">
+  <a aria-label="Minzipped size" href="https://bundlejs.com/?q=tsdav">
+    <img alt="Minzipped size" src="https://img.shields.io/bundlejs/size/tsdav?style=for-the-badge&labelColor=24292e&label=minzip">
   </a>
   <a aria-label="Types" href="https://www.npmjs.com/package/tsdav">
     <img alt="Types" src="https://img.shields.io/npm/types/tsdav?style=for-the-badge&labelColor=24292e">

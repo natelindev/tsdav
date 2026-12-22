@@ -1,17 +1,57 @@
 ---
 title: Migration Guide (v1 to v2)
-description: Transitioning from tsdav 1.1.x to 2.x
+description: Transitioning from tsdav 1.1.x to 2.x, including XML prop/filter shapes and client API updates.
 ---
 
 import { Converter } from '../../components/Converter';
 
-### Upgrading from 1.1.x to 2.x
+## Key Breaking Changes (1.x → 2.x)
 
-`tsdav` v2 unified the CalDAV and CardDAV clients and modernized the request and response shapes.
+`tsdav` v2 replaced the custom v1 `DAVProp[]` / `DAVFilter[]` array DSL with `xml-js` [ElementCompact](/types/elementcompact/) objects and unified WebDAV, CalDAV, and CardDAV request/response shapes:
 
-#### Interactive Prop & Filter Migration Tool
+1. **Props use `ElementCompact` objects instead of `DAVProp[]` arrays**
 
-Use the interactive converter below to automatically transition your v1 props and filter definitions to modern compact formats:
+```ts
+// v1
+const v1Props = [{ name: 'getetag', namespace: DAVNamespace.DAV }];
+
+// v2
+const v2Props = { [`${DAVNamespaceShort.DAV}:getetag`]: {} };
+```
+
+2. **Filters use `ElementCompact` objects instead of `DAVFilter[]` arrays**
+
+```ts
+// v1
+const v1Filters = [
+  {
+    type: 'comp-filter',
+    attributes: { name: 'VCALENDAR' },
+    children: [{ type: 'comp-filter', attributes: { name: 'VEVENT' } }],
+  },
+];
+
+// v2
+const v2Filters = [
+  {
+    'comp-filter': {
+      _attributes: { name: 'VCALENDAR' },
+      'comp-filter': { _attributes: { name: 'VEVENT' } },
+    },
+  },
+];
+```
+3. **Normalized `DAVResponse` & `propStats`**
+   - XML property names are normalized to camelCase (for example `current-user-principal` → `currentUserPrincipal`, `calendar-data` → `calendarData`), preserving string values without coercing numeric-looking display names or sync tokens.
+   - `propStats` retains per-property status codes and namespace maps; `props` merges successful properties.
+4. **Native Fetch & Universal Runtime Portability**
+   - `tsdav` v2 uses standard `globalThis.fetch` (Node.js ≥ 18, browsers, Bun, Deno, Cloudflare Workers, Electron) and accepts a per-client or per-call `fetch` override.
+5. **Detailed Sync Helpers (v2.3+)**
+   - Prefer `syncCalendarsDetailed` and `smartCollectionSyncDetailed` over the deprecated `detailedResult: true` flag for cleaner TypeScript narrowing.
+
+## Interactive Prop & Filter Migration Tool
+
+Use the converter below to translate v1 `DAVProp[]` or `DAVFilter[]` JSON arrays into v2 `ElementCompact` objects:
 
 <Converter
   client:load

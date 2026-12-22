@@ -1,6 +1,5 @@
 ---
 title: 'makeCollection'
-sidebar_position: 2
 description: "Create a new WebDAV collection folder using HTTP MKCOL."
 ---
 
@@ -24,16 +23,17 @@ const response = await makeCollection({
 ### Arguments
 
 - `url` **required**, url of the collection to create
-- `props` [ElementCompact](../../types/ElementCompact.md) prop for the collection
-- `depth` [DAVDepth](../../types/DAVDepth.md)
+- `props` [ElementCompact](/types/elementcompact/) prop for the collection
+- `depth` [DAVDepth](/types/davdepth/)
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVResponse](../../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-send MKCOL request and parse response xml into array of [DAVResponse](../../types/DAVResponse.md)
+send MKCOL request and parse response xml into array of [DAVResponse](/types/davresponse/)

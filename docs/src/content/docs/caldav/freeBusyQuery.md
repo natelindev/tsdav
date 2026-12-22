@@ -1,6 +1,5 @@
 ---
 title: 'freeBusyQuery'
-sidebar_position: 10
 description: "Perform free-busy scheduling queries against CalDAV collections using RFC 4791."
 ---
 
@@ -35,14 +34,15 @@ const result = await freeBusyQuery({
   - `start` start time in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601), format that's not in ISO 8601 will cause an error be thrown.
   - `end` end time in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601), format that's not in ISO 8601 will cause an error be thrown.
   - `start` must be earlier than `end`.
-- `depth` [DAVDepth](../types/DAVDepth.md)
+- `depth` [DAVDepth](/types/davdepth/)
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-[DAVResponse](../types/DAVResponse.md)
+[DAVResponse](/types/davresponse/)
 
 ### Behavior
 

@@ -1,10 +1,7 @@
 ---
 title: 'Cloud providers'
-sidebar_position: 7
 description: "Setup guides and provider quirks for Apple iCloud, Google Calendar, Fastmail, Nextcloud, and Zoho."
 ---
-
-# Cloud providers
 
 ### Prepare credentials
 
@@ -35,7 +32,7 @@ For browser clients, you may need to use a server-side proxy or trusted domain c
 
 `https://<your-nextcloud-host>/remote.php/dav`
 
-:::info
+:::note
 Other cloud providers not listed are not currently tested, in theory any cloud with basic auth and oauth2 should work, stay tuned for updates.
 :::
 
@@ -48,7 +45,7 @@ Please follow [official guide](https://help.zoho.com/portal/en/kb/calendar/synci
 For a Baikal installation that requires HTTP Digest, use `authMethod: 'Digest'` with
 your username and password. Set `serverUrl` to the canonical DAV endpoint, for example
 `https://calendar.example.com/baikal/dav.php/`. The same authentication works for CalDAV
-and CardDAV. See [Digest authentication](./helpers/authHelpers.md#digest-authentication)
+and CardDAV. See [Digest authentication](/helpers/authhelpers/#digest-authentication)
 for Node.js 18 setup and browser redirect requirements.
 
 ##### Forward Email

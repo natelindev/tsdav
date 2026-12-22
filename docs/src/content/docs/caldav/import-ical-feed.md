@@ -1,10 +1,7 @@
 ---
 title: 'Importing iCal feeds'
-sidebar_position: 15
 description: "Import and parse remote or local iCalendar (.ics) feeds into CalDAV objects."
 ---
-
-# Importing iCal feeds
 
 Fetch the subscription feed, parse it with [ical.js](https://github.com/kewisch/ical.js), and upload
 one resource per UID. Install `ical.js` alongside `tsdav`. The parser and serializer preserve date

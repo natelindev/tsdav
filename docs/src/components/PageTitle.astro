@@ -1,14 +1,16 @@
 ---
 import PageContextMenu from './PageContextMenu';
+import { normalizeDocSlug } from '../lib/docsIndex';
 
-const { entry } = Astro.locals.starlightRoute;
+const { entry, id } = Astro.locals.starlightRoute;
 const title = entry.data.title;
-const rawBody = entry.body || '';
+const slug = normalizeDocSlug(entry.id || id || '');
+const markdownUrl = slug && slug !== 'index' ? `/${slug}.md` : undefined;
 ---
 
 <div class="page-title-header">
   <h1 id="_top">{title}</h1>
-  <PageContextMenu client:load title={title} markdown={rawBody} />
+  <PageContextMenu client:load title={title} markdownUrl={markdownUrl} />
 </div>
 
 <style>
@@ -23,11 +25,13 @@ const rawBody = entry.body || '';
   }
 
   h1 {
-    font-size: var(--sl-text-h1);
+    font-size: clamp(1.6rem, 5vw, var(--sl-text-h1));
     line-height: var(--sl-line-height-headings);
     font-weight: 600;
     color: var(--sl-color-white);
     margin: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   @media (max-width: 50rem) {

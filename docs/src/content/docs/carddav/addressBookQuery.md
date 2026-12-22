@@ -1,6 +1,5 @@
 ---
 title: 'addressBookQuery'
-sidebar_position: 1
 description: "Search and filter CardDAV contacts using RFC 6352 addressbook-query REPORT."
 ---
 
@@ -31,17 +30,18 @@ const addressbooks = await addressBookQuery({
 ### Arguments
 
 - `url` **required**, request target url
-- `props` **required**, [CARDDAV prop element](https://datatracker.ietf.org/doc/html/rfc6352#section-10.4.2) in [ElementCompact](../types/ElementCompact.md) form
-- `filters` [CARDDAV filter element](https://datatracker.ietf.org/doc/html/rfc6352#section-10.5) in [ElementCompact](../types/ElementCompact.md) form
-- `depth` [DAVDepth](../types/DAVDepth.md)
+- `props` **required**, [CARDDAV prop element](https://datatracker.ietf.org/doc/html/rfc6352#section-10.4.2) in [ElementCompact](/types/elementcompact/) form
+- `filters` [CARDDAV filter element](https://datatracker.ietf.org/doc/html/rfc6352#section-10.5) in [ElementCompact](/types/elementcompact/) form
+- `depth` [DAVDepth](/types/davdepth/)
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 
-array of [DAVResponse](../types/DAVResponse.md)
+array of [DAVResponse](/types/davresponse/)
 
 ### Behavior
 
-send a addressbook-query REPORT request, after server applies the filters and parse the response xml to an array of [DAVResponse](../types/DAVResponse.md).
+send a addressbook-query REPORT request, after server applies the filters and parse the response xml to an array of [DAVResponse](/types/davresponse/).

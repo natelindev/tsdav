@@ -34,7 +34,7 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
 	throw Error("Calling `require` for \"" + x + "\" in an environment that doesn't expose the `require` function. See https://rolldown.rs/in-depth/bundling-cjs#require-external-modules for more details.");
 });
 //#endregion
-//#region ../../app/applet/node_modules/.bun/ms@2.1.3/node_modules/ms/index.js
+//#region node_modules/.pnpm/ms@2.1.3/node_modules/ms/index.js
 var require_ms = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/**
 	* Helpers.
@@ -152,7 +152,7 @@ var require_ms = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/debug@4.4.3/node_modules/debug/src/common.js
+//#region node_modules/.pnpm/debug@4.4.3/node_modules/debug/src/common.js
 var require_common = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/**
 	* This is the common logic for both the Node.js and web browser
@@ -583,7 +583,7 @@ let ICALObjects = /* @__PURE__ */ function(ICALObjects) {
 	return ICALObjects;
 }({});
 //#endregion
-//#region ../../app/applet/node_modules/.bun/sax@1.6.1/node_modules/sax/lib/sax.js
+//#region node_modules/.pnpm/sax@1.6.1/node_modules/sax/lib/sax.js
 var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 	(function(sax) {
 		sax.parser = function(strict, opt) {
@@ -1898,7 +1898,7 @@ var require_sax = /* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 	})(typeof exports === "undefined" ? this$1.sax = {} : exports);
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/xml-js@1.6.11/node_modules/xml-js/lib/array-helper.js
+//#region node_modules/.pnpm/xml-js@1.6.11/node_modules/xml-js/lib/array-helper.js
 var require_array_helper = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = { isArray: function(value) {
 		if (Array.isArray) return Array.isArray(value);
@@ -1906,7 +1906,7 @@ var require_array_helper = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	} };
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/xml-js@1.6.11/node_modules/xml-js/lib/options-helper.js
+//#region node_modules/.pnpm/xml-js@1.6.11/node_modules/xml-js/lib/options-helper.js
 var require_options_helper = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var isArray = require_array_helper().isArray;
 	module.exports = {
@@ -1933,7 +1933,7 @@ var require_options_helper = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 	};
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/xml-js@1.6.11/node_modules/xml-js/lib/xml2js.js
+//#region node_modules/.pnpm/xml-js@1.6.11/node_modules/xml-js/lib/xml2js.js
 var require_xml2js = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var sax = require_sax();
 	var expat = {
@@ -2173,7 +2173,7 @@ var require_xml2js = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/xml-js@1.6.11/node_modules/xml-js/lib/xml2json.js
+//#region node_modules/.pnpm/xml-js@1.6.11/node_modules/xml-js/lib/xml2json.js
 var require_xml2json = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var helper = require_options_helper();
 	var xml2js = require_xml2js();
@@ -2192,7 +2192,7 @@ var require_xml2json = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/xml-js@1.6.11/node_modules/xml-js/lib/js2xml.js
+//#region node_modules/.pnpm/xml-js@1.6.11/node_modules/xml-js/lib/js2xml.js
 var require_js2xml = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var helper = require_options_helper();
 	var isArray = require_array_helper().isArray;
@@ -2448,7 +2448,7 @@ var require_js2xml = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 }));
 //#endregion
-//#region ../../app/applet/node_modules/.bun/xml-js@1.6.11/node_modules/xml-js/lib/json2xml.js
+//#region node_modules/.pnpm/xml-js@1.6.11/node_modules/xml-js/lib/json2xml.js
 var require_json2xml = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var js2xml = require_js2xml();
 	module.exports = function(json, options) {
@@ -2485,17 +2485,14 @@ var import_lib = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((export
 *   - Cloudflare Workers, Electron, KaiOS 3+
 *
 * Exotic hosts without a global `fetch` must either install a polyfill on
-* `globalThis` before importing tsdav, or pass their own `fetch`
+* `globalThis` before making a request, or pass their own `fetch`
 * implementation to `createDAVClient`, the `DAVClient` constructor, or the
 * individual request helpers.
 */
-const resolveFetch = () => {
-	if (typeof globalThis !== "undefined" && typeof globalThis.fetch === "function") return globalThis.fetch.bind(globalThis);
-	return (() => {
-		throw new Error("tsdav: global fetch is not available in this runtime. Upgrade to Node.js >= 18, run under a browser/Bun/Deno, or install a fetch polyfill on globalThis before importing tsdav. You can also pass a custom `fetch` implementation to `createDAVClient`, `DAVClient`, or individual request helpers.");
-	});
+const fetch = (...args) => {
+	if (typeof globalThis !== "undefined" && typeof globalThis.fetch === "function") return globalThis.fetch(...args);
+	throw new Error("tsdav: global fetch is not available in this runtime. Upgrade to Node.js >= 18, run under a browser/Bun/Deno, or install a fetch polyfill on globalThis before making a request. You can also pass a custom `fetch` implementation to `createDAVClient`, `DAVClient`, or individual request helpers.");
 };
-const fetch = resolveFetch();
 //#endregion
 //#region src/util/camelCase.ts
 const camelCase = (str) => str.replace(/[-_]+(\w?)/g, (_m, c) => c ? c.toUpperCase() : "");
@@ -2800,6 +2797,78 @@ const mergeHeaders = (...headerSources) => {
 	return Object.fromEntries(headersByLowercaseName.values());
 };
 //#endregion
+//#region src/util/syncHelpers.ts
+/** Stable keys for linear-time DAV resource comparisons. */
+const getDAVUrlKey = (url, baseUrl) => {
+	let resolved;
+	try {
+		resolved = normalizePercentEncoding(new URL(url, ensureTrailingSlash(baseUrl)).href);
+	} catch {
+		resolved = url.trim();
+	}
+	return resolved.endsWith("/") ? resolved.slice(0, -1) : resolved;
+};
+const diffDAVObjects = (local, remote, baseUrl, incremental = false, deletedObjects = []) => {
+	const localByUrl = new Map(local.map((object) => [getDAVUrlKey(object.url, baseUrl), object]));
+	const remoteByUrl = new Map(remote.map((object) => [getDAVUrlKey(object.url, baseUrl), object]));
+	const deleted = incremental ? deletedObjects : local.filter((object) => !remoteByUrl.has(getDAVUrlKey(object.url, baseUrl)));
+	const deletedUrls = new Set(deleted.map((object) => getDAVUrlKey(object.url, baseUrl)));
+	const created = remote.filter((object) => !localByUrl.has(getDAVUrlKey(object.url, baseUrl)));
+	const updated = [];
+	const unchanged = [];
+	for (const object of local) {
+		const key = getDAVUrlKey(object.url, baseUrl);
+		if (deletedUrls.has(key)) continue;
+		const found = remoteByUrl.get(key);
+		if (found != null && (found.etag !== object.etag || (incremental || found.etag == null || object.etag == null) && found.data !== void 0 && found.data !== object.data)) updated.push(found);
+		else if (found || incremental) unchanged.push(object);
+	}
+	return {
+		created,
+		updated,
+		deleted,
+		unchanged
+	};
+};
+//#endregion
+//#region src/util/responseHelpers.ts
+const assertDAVResponses = (responses, context) => {
+	const failed = responses.find((response) => !response.ok || response.status >= 400);
+	if (failed) throw new Error(`${context}: ${failed.status} ${failed.statusText}`);
+};
+const assertDAVDiscovery = (responses, context) => {
+	assertDAVResponses(responses, context);
+	for (const response of responses) {
+		if (response.raw?.multistatus && !response.raw.multistatus.response) continue;
+		assertDAVProperty(response, "resourcetype", context);
+		if (!response.props || !hasOwn(response.props, "resourcetype") || typeof response.href !== "string" || !response.href) throw new Error(`${context}: missing resourcetype or href in DAV multistatus response`);
+	}
+};
+const assertDAVProperty = (response, name, context) => {
+	const failed = response.propStats?.find((stat) => !stat.ok && hasOwn(stat.props, name));
+	if (failed && !hasOwn(response.props ?? {}, name)) throw new Error(`${context}: ${name} returned ${failed.status} ${failed.statusText}`);
+};
+const assertDAVObjectResponses = (responses, property, objectUrls, baseUrl, context) => {
+	assertDAVResponses(responses, context);
+	const fetchedUrls = /* @__PURE__ */ new Set();
+	for (const response of responses) {
+		assertDAVProperty(response, property, context);
+		if (!response.href || typeof (response.props?.[property]?._cdata ?? response.props?.[property]) !== "string") throw new Error(`${context}: missing ${property} or href`);
+		fetchedUrls.add(getDAVUrlKey(response.href, baseUrl));
+	}
+	const withoutQuery = (url) => getDAVUrlKey(url.replace(/\?.*$/, ""), baseUrl);
+	const countsByPath = /* @__PURE__ */ new Map();
+	for (const url of objectUrls) {
+		const key = withoutQuery(url);
+		countsByPath.set(key, (countsByPath.get(key) ?? 0) + 1);
+	}
+	if (objectUrls.some((url) => !fetchedUrls.has(getDAVUrlKey(url, baseUrl)) && !(countsByPath.get(withoutQuery(url)) === 1 && fetchedUrls.has(withoutQuery(url))))) throw new Error(`${context}: incomplete response`);
+};
+const getDAVText = (value) => {
+	const text = typeof value === "string" || typeof value === "number" ? String(value) : value?._cdata ?? value?._text;
+	return typeof text === "string" ? text : void 0;
+};
+//#endregion
 //#region src/request.ts
 var request_exports = /* @__PURE__ */ __exportAll({
 	createObject: () => createObject,
@@ -2810,7 +2879,8 @@ var request_exports = /* @__PURE__ */ __exportAll({
 });
 const debug$6 = (0, import_browser.default)("tsdav:request");
 const parseStatusLine = (statusLine) => {
-	const match = /^\S+\s+(?<status>\d{3})(?:\s+(?<statusText>.*))?$/.exec(statusLine?.trim() ?? "");
+	const text = getDAVText(statusLine)?.trim() ?? "";
+	const match = /^\S+\s+(?<status>\d{3})(?:\s+(?<statusText>.*))?$/.exec(text);
 	const status = match?.groups?.status;
 	const statusText = match?.groups?.statusText;
 	return status ? {
@@ -2852,7 +2922,7 @@ const davRequest = async (params) => {
 	}) : body;
 	const fetchOptionsWithoutHeaders = { ...fetchOptions };
 	delete fetchOptionsWithoutHeaders.headers;
-	const mergedHeaders = excludeHeaders(mergeHeaders({ "Content-Type": "text/xml;charset=UTF-8" }, cleanupFalsy(headers), fetchOptions.headers), headersToExclude);
+	const mergedHeaders = excludeHeaders(mergeHeaders(xmlBody != null ? { "Content-Type": "text/xml;charset=UTF-8" } : void 0, cleanupFalsy(headers), fetchOptions.headers), headersToExclude);
 	const davResponse = await requestFetch(url, {
 		...fetchOptionsWithoutHeaders,
 		headers: mergedHeaders,
@@ -2888,13 +2958,13 @@ const davRequest = async (params) => {
 		statusText: davResponse.statusText,
 		raw: result
 	}];
-	return (Array.isArray(result.multistatus.response) ? result.multistatus.response : [result.multistatus.response]).map((responseBody) => {
-		if (!responseBody) return {
+	return (Array.isArray(result.multistatus.response) ? result.multistatus.response : [result.multistatus.response]).flatMap((responseBody) => {
+		if (!responseBody) return [{
 			raw: result,
 			status: davResponse.status,
 			statusText: davResponse.statusText,
 			ok: davResponse.ok
-		};
+		}];
 		const propStats = (Array.isArray(responseBody.propstat) ? responseBody.propstat : responseBody.propstat ? [responseBody.propstat] : []).map((stat) => {
 			const parsed = parseStatusLine(stat.status);
 			const status = parsed?.status ?? 0;
@@ -2911,17 +2981,18 @@ const davRequest = async (params) => {
 		const failedStatus = propStats.length > 0 && propStats.every((stat) => !stat.ok) ? propStats[0] : void 0;
 		const parsedStatus = parseStatusLine(responseBody.status) ?? failedStatus;
 		const status = parsedStatus?.status ?? davResponse.status;
-		return {
+		const mergedProps = mergeDAVProps(propStats);
+		return (Array.isArray(responseBody.href) ? responseBody.href : [responseBody.href]).map((rawHref) => ({
 			raw: result,
-			href: responseBody.href,
+			href: getDAVText(rawHref),
 			status,
 			statusText: parsedStatus?.statusText ?? davResponse.statusText,
 			ok: status >= 200 && status < 300,
 			error: responseBody.error,
 			responsedescription: responseBody.responsedescription,
 			propStats,
-			props: mergeDAVProps(propStats)
-		};
+			props: mergedProps
+		}));
 	});
 };
 const propfind = async (params) => {
@@ -2990,78 +3061,6 @@ const deleteObject = async (params) => {
 	});
 };
 //#endregion
-//#region src/util/syncHelpers.ts
-/** Stable keys for linear-time DAV resource comparisons. */
-const getDAVUrlKey = (url, baseUrl) => {
-	let resolved;
-	try {
-		resolved = normalizePercentEncoding(new URL(url, ensureTrailingSlash(baseUrl)).href);
-	} catch {
-		resolved = url.trim();
-	}
-	return resolved.endsWith("/") ? resolved.slice(0, -1) : resolved;
-};
-const diffDAVObjects = (local, remote, baseUrl, incremental = false, deletedObjects = []) => {
-	const localByUrl = new Map(local.map((object) => [getDAVUrlKey(object.url, baseUrl), object]));
-	const remoteByUrl = new Map(remote.map((object) => [getDAVUrlKey(object.url, baseUrl), object]));
-	const deleted = incremental ? deletedObjects : local.filter((object) => !remoteByUrl.has(getDAVUrlKey(object.url, baseUrl)));
-	const deletedUrls = new Set(deleted.map((object) => getDAVUrlKey(object.url, baseUrl)));
-	const created = remote.filter((object) => !localByUrl.has(getDAVUrlKey(object.url, baseUrl)));
-	const updated = [];
-	const unchanged = [];
-	for (const object of local) {
-		const key = getDAVUrlKey(object.url, baseUrl);
-		if (deletedUrls.has(key)) continue;
-		const found = remoteByUrl.get(key);
-		if (found && found.etag !== object.etag) updated.push(found);
-		else if (found || incremental) unchanged.push(object);
-	}
-	return {
-		created,
-		updated,
-		deleted,
-		unchanged
-	};
-};
-//#endregion
-//#region src/util/responseHelpers.ts
-const assertDAVResponses = (responses, context) => {
-	const failed = responses.find((response) => !response.ok || response.status >= 400);
-	if (failed) throw new Error(`${context}: ${failed.status} ${failed.statusText}`);
-};
-const assertDAVDiscovery = (responses, context) => {
-	assertDAVResponses(responses, context);
-	for (const response of responses) {
-		if (response.raw?.multistatus && !response.raw.multistatus.response) continue;
-		assertDAVProperty(response, "resourcetype", context);
-		if (!response.props || !hasOwn(response.props, "resourcetype") || typeof response.href !== "string" || !response.href) throw new Error(`${context}: missing resourcetype or href in DAV multistatus response`);
-	}
-};
-const assertDAVProperty = (response, name, context) => {
-	const failed = response.propStats?.find((stat) => !stat.ok && hasOwn(stat.props, name));
-	if (failed && !hasOwn(response.props ?? {}, name)) throw new Error(`${context}: ${name} returned ${failed.status} ${failed.statusText}`);
-};
-const assertDAVObjectResponses = (responses, property, objectUrls, baseUrl, context) => {
-	assertDAVResponses(responses, context);
-	const fetchedUrls = /* @__PURE__ */ new Set();
-	for (const response of responses) {
-		assertDAVProperty(response, property, context);
-		if (!response.href || typeof (response.props?.[property]?._cdata ?? response.props?.[property]) !== "string") throw new Error(`${context}: missing ${property} or href`);
-		fetchedUrls.add(getDAVUrlKey(response.href, baseUrl));
-	}
-	const withoutQuery = (url) => getDAVUrlKey(url.replace(/\?.*$/, ""), baseUrl);
-	const countsByPath = /* @__PURE__ */ new Map();
-	for (const url of objectUrls) {
-		const key = withoutQuery(url);
-		countsByPath.set(key, (countsByPath.get(key) ?? 0) + 1);
-	}
-	if (objectUrls.some((url) => !fetchedUrls.has(getDAVUrlKey(url, baseUrl)) && !(countsByPath.get(withoutQuery(url)) === 1 && fetchedUrls.has(withoutQuery(url))))) throw new Error(`${context}: incomplete response`);
-};
-const getDAVText = (value) => {
-	const text = typeof value === "string" || typeof value === "number" ? String(value) : value?._cdata ?? value?._text;
-	return typeof text === "string" ? text : void 0;
-};
-//#endregion
 //#region src/collection.ts
 var collection_exports = /* @__PURE__ */ __exportAll({
 	collectionQuery: () => collectionQuery,
@@ -3073,6 +3072,8 @@ var collection_exports = /* @__PURE__ */ __exportAll({
 	syncCollection: () => syncCollection
 });
 const debug$5 = (0, import_browser.default)("tsdav:collection");
+/** Match a collection's self-href under both standard RFC 3986 and directory-base resolution. */
+const collectionUrlMatches = (collectionUrl, href) => urlMatches(collectionUrl, href, collectionUrl) || urlMatches(collectionUrl, href, ensureTrailingSlash(collectionUrl));
 const resolveDAVHref = (href, baseUrl) => {
 	try {
 		return new URL(href, ensureTrailingSlash(baseUrl)).href;
@@ -3098,7 +3099,7 @@ const collectionQuery = async (params) => {
 		fetch: fetchOverride
 	});
 	const emptyNotFound = queryResults[0];
-	if (defaultNamespace === "c" && body?.["calendar-query"] != null && queryResults.length === 1 && emptyNotFound && emptyNotFound.status === 404 && urlMatches(url, emptyNotFound.href, url) && !emptyNotFound.error && Object.keys(emptyNotFound.props ?? {}).length === 0 && typeof emptyNotFound.raw === "object" && emptyNotFound.raw !== null && emptyNotFound.raw.multistatus?.response?.propstat == null) return [];
+	if (defaultNamespace === "c" && body?.["calendar-query"] != null && queryResults.length === 1 && emptyNotFound && emptyNotFound.status === 404 && collectionUrlMatches(url, emptyNotFound.href) && !emptyNotFound.error && Object.keys(emptyNotFound.props ?? {}).length === 0 && typeof emptyNotFound.raw === "object" && emptyNotFound.raw !== null && emptyNotFound.raw.multistatus?.response?.propstat == null) return [];
 	const errorResponse = queryResults.find((res) => !res.ok || res.status && res.status >= 400);
 	if (errorResponse) throw new Error(`Collection query failed: ${errorResponse.status} ${errorResponse.statusText}. ${typeof errorResponse.raw === "string" ? `Raw response: ${errorResponse.raw.slice(0, 4096)}` : ""}`);
 	if ((body?.["calendar-query"] || body?.["calendar-multiget"] || body?.["addressbook-query"] || body?.["addressbook-multiget"]) && queryResults.some((response) => !response.raw?.multistatus)) throw new Error("Collection query failed: expected a DAV multistatus response");
@@ -3146,7 +3147,7 @@ const supportedReportSet = async (params) => {
 		fetch: fetchOverride
 	}))[0]?.props?.supportedReportSet?.supportedReport;
 	if (!supportedReport) return [];
-	return (Array.isArray(supportedReport) ? supportedReport : [supportedReport]).map((sr) => sr?.report ? Object.keys(sr.report)[0] : void 0).filter((name) => typeof name === "string" && name.length > 0);
+	return (Array.isArray(supportedReport) ? supportedReport : [supportedReport]).map((sr) => sr?.report ? Object.keys(sr.report).find((key) => !key.startsWith("_")) : void 0).filter((name) => typeof name === "string" && name.length > 0);
 };
 const isCollectionDirty = async (params) => {
 	const { collection, headers, headersToExclude, fetchOptions = {}, fetch: fetchOverride } = params;
@@ -3158,7 +3159,7 @@ const isCollectionDirty = async (params) => {
 		headersToExclude,
 		fetchOptions,
 		fetch: fetchOverride
-	})).find((r) => urlMatches(collection.url, r.href, collection.url));
+	})).find((r) => collectionUrlMatches(collection.url, r.href));
 	if (!res) throw new Error("Collection does not exist on server");
 	const unavailableCtag = res.propStats?.length && res.propStats.every((stat) => stat.status === 404 && hasOwn(stat.props, "getctag"));
 	if (!res.ok && !unavailableCtag) throw new Error(`Collection status check failed: ${res.status} ${res.statusText}`);
@@ -3208,11 +3209,7 @@ const smartCollectionSync = async (params) => {
 	if (syncMethod === "webdav") {
 		const requestSync = (syncToken) => syncCollection({
 			url: collection.url,
-			props: {
-				[`d:getetag`]: {},
-				[`${account.accountType === "caldav" ? "c" : "card"}:${account.accountType === "caldav" ? "calendar-data" : "address-data"}`]: {},
-				[`d:displayname`]: {}
-			},
+			props: { [`d:getetag`]: {} },
 			syncLevel: 1,
 			syncToken,
 			headers: excludeHeaders(headers, headersToExclude),
@@ -3235,13 +3232,15 @@ const smartCollectionSync = async (params) => {
 		const isObjectResponse = (r) => {
 			return typeof r.href === "string" && getDAVUrlKey(r.href, collection.url) !== getDAVUrlKey(collection.url, collection.url) && !r.props?.resourcetype?.collection;
 		};
-		const errorResponse = result.find((r) => (!r.ok || r.status >= 400) && !(r.status === 404 && !r.propStats?.length && isObjectResponse(r)));
+		const isDeletedObjectResponse = (r) => r.status === 404 && !r.propStats?.length && isObjectResponse(r);
+		const isUnavailableEtagPropStat = (r) => Boolean(r.propStats?.length) && isObjectResponse(r) && Boolean(r.propStats?.every((stat) => stat.status === 404 && hasOwn(stat.props, "getetag") && Object.keys(stat.props).every((k) => k === "getetag" || k.startsWith("_"))));
+		const errorResponse = result.find((r) => (!r.ok || r.status >= 400) && !isDeletedObjectResponse(r) && !isUnavailableEtagPropStat(r));
 		if (errorResponse) throw new Error(`Collection sync failed: ${errorResponse.status} ${errorResponse.statusText}`);
 		if (result.some((response) => response.raw && !response.raw.multistatus)) throw new Error("Collection sync failed: expected a DAV multistatus response");
 		if (result.some((response) => response.raw?.multistatus?.response && (typeof response.href !== "string" || !response.href))) throw new Error("Collection sync failed: missing href in DAV response");
 		const objectResponses = result.filter(isObjectResponse);
-		const changedObjectUrls = objectResponses.filter((o) => o.status !== 404).map((r) => r.href);
-		const deletedObjectUrls = objectResponses.filter((o) => o.status === 404).map((r) => r.href);
+		const changedObjectUrls = objectResponses.filter((o) => !isDeletedObjectResponse(o)).map((r) => r.href);
+		const deletedObjectUrls = objectResponses.filter((o) => isDeletedObjectResponse(o)).map((r) => r.href);
 		const objectMultiGet = collection.objectMultiGet;
 		if (changedObjectUrls.length > 0 && !objectMultiGet) throw new Error("collection.objectMultiGet is required for webdav sync changes");
 		const multiGetObjectResponse = changedObjectUrls.length ? await objectMultiGet?.({
@@ -3425,14 +3424,14 @@ const fetchAddressBooks = async (params) => {
 	});
 	assertDAVDiscovery(res, "Address book discovery failed");
 	return Promise.all(res.filter((r) => Object.keys(r.props?.resourcetype ?? {}).includes("addressbook")).map((rs) => {
-		const displayName = rs.props?.displayname?._cdata ?? rs.props?.displayname;
-		debug$4(`Found address book named ${typeof displayName === "string" ? displayName : ""},
+		const displayName = getDAVText(rs.props?.displayname) ?? "";
+		debug$4(`Found address book named ${displayName},
              props: ${JSON.stringify(rs.props)}`);
 		return {
-			url: new URL(rs.href ?? "", ensureTrailingSlash(account.rootUrl ?? "")).href,
+			url: new URL(rs.href ?? "", ensureTrailingSlash(account.homeUrl ?? "")).href,
 			ctag: getDAVText(rs.props?.getctag),
-			displayName: typeof displayName === "string" ? displayName : "",
-			resourcetype: Object.keys(rs.props?.resourcetype ?? {}),
+			displayName,
+			resourcetype: Object.keys(rs.props?.resourcetype ?? {}).filter((key) => !key.startsWith("_")),
 			syncToken: getDAVText(rs.props?.syncToken)
 		};
 	}).map(async (addr) => ({
@@ -3454,22 +3453,39 @@ const fetchVCards = async (params) => {
 		if (!addressBook) throw new Error("cannot fetchVCards for undefined addressBook");
 		throw new Error(`addressBook must have ${findMissingFieldNames(addressBook, requiredFields)} before fetchVCards`);
 	}
-	const vcardUrls = (objectUrls ?? (await addressBookQuery({
+	const collectionUrlKey = getDAVUrlKey(addressBook.url, addressBook.url);
+	const collectionBaseUrl = ensureTrailingSlash(addressBook.url);
+	let initialResponses = [];
+	if (!objectUrls) initialResponses = await addressBookQuery({
 		url: addressBook.url,
-		props: { [`d:getetag`]: {} },
+		props: {
+			[`d:getetag`]: {},
+			...!useMultiGet ? { [`card:address-data`]: {} } : {}
+		},
 		depth: "1",
 		headers: excludeHeaders(headers, headersToExclude),
 		headersToExclude,
 		fetchOptions,
 		fetch: fetchOverride
-	})).map((res) => res.href ?? "")).filter((url) => typeof url === "string" && url.trim().length > 0).map((url) => url.startsWith("http") ? url : new URL(url, ensureTrailingSlash(addressBook.url)).href).filter((url) => getDAVUrlKey(url, addressBook.url) !== getDAVUrlKey(addressBook.url, addressBook.url)).filter(urlFilter).map((url) => {
+	});
+	const filteredInitialResponses = objectUrls ? [] : initialResponses.flatMap((res) => {
+		if (typeof res.href !== "string" || res.href.trim().length === 0) return [];
+		const fullUrl = new URL(res.href, collectionBaseUrl).href;
+		if (getDAVUrlKey(fullUrl, addressBook.url) === collectionUrlKey) return [];
+		return urlFilter(fullUrl) ? [{
+			res,
+			fullUrl
+		}] : [];
+	});
+	const vcardUrls = (objectUrls ? objectUrls.filter((url) => typeof url === "string" && url.trim().length > 0).map((url) => new URL(url, collectionBaseUrl).href).filter((url) => getDAVUrlKey(url, addressBook.url) !== collectionUrlKey).filter(urlFilter) : filteredInitialResponses.map(({ fullUrl }) => fullUrl)).map((url) => {
 		const parsedUrl = new URL(url);
 		return `${parsedUrl.pathname}${parsedUrl.search}`;
 	});
 	const targetUrls = new Set(vcardUrls.map((url) => getDAVUrlKey(url, addressBook.url)));
 	let vCardResults = [];
 	if (vcardUrls.length > 0) {
-		if (useMultiGet) vCardResults = await addressBookMultiGet({
+		if (!useMultiGet && !objectUrls) vCardResults = filteredInitialResponses.map(({ res }) => res);
+		else if (useMultiGet) vCardResults = await addressBookMultiGet({
 			url: addressBook.url,
 			props: {
 				[`d:getetag`]: {},
@@ -3594,13 +3610,13 @@ const fetchCalendarUserAddresses = async (params) => {
 		headersToExclude,
 		fetchOptions,
 		fetch: fetchOverride
-	})).find((r) => urlMatches(account.principalUrl, r.href, account.rootUrl));
+	})).find((r) => urlMatches(account.principalUrl, r.href, account.principalUrl));
 	if (!matched || !matched.ok) throw new Error("cannot find calendarUserAddresses");
 	const rawHrefs = matched?.props?.calendarUserAddressSet?.href;
 	let hrefArray = [];
 	if (Array.isArray(rawHrefs)) hrefArray = rawHrefs;
 	else if (rawHrefs) hrefArray = [rawHrefs];
-	const addresses = hrefArray.filter((h) => typeof h === "string" && h.length > 0);
+	const addresses = hrefArray.map((h) => getDAVText(h)?.trim()).filter((h) => typeof h === "string" && h.length > 0);
 	debug$3(`Fetched calendar user addresses ${addresses}`);
 	return addresses;
 };
@@ -3705,19 +3721,17 @@ const fetchCalendars = async (params) => {
 		const components = extractComponentNames(rc.props?.supportedCalendarComponentSet?.comp);
 		return components.length === 0 || components.some((c) => Object.values(ICALObjects).includes(c));
 	}).map((rs) => {
-		const description = rs.props?.calendarDescription;
-		const timezone = rs.props?.calendarTimezone;
 		const compSet = rs.props?.supportedCalendarComponentSet?.comp;
 		const projectedEntries = Object.entries(rs.props ?? {}).filter(([key]) => projectedProps?.[key]);
 		return {
-			description: typeof description === "string" ? description : "",
-			timezone: typeof timezone === "string" ? timezone : "",
-			url: new URL(rs.href ?? "", ensureTrailingSlash(account.rootUrl ?? "")).href,
+			description: getDAVText(rs.props?.calendarDescription) ?? "",
+			timezone: getDAVText(rs.props?.calendarTimezone) ?? "",
+			url: new URL(rs.href ?? "", ensureTrailingSlash(account.homeUrl ?? "")).href,
 			ctag: getDAVText(rs.props?.getctag),
-			calendarColor: rs.props?.calendarColor,
+			calendarColor: getDAVText(rs.props?.calendarColor),
 			displayName: getDAVText(rs.props?.displayname),
 			components: extractComponentNames(compSet),
-			resourcetype: Object.keys(rs.props?.resourcetype ?? {}),
+			resourcetype: Object.keys(rs.props?.resourcetype ?? {}).filter((key) => !key.startsWith("_")),
 			syncToken: getDAVText(rs.props?.syncToken),
 			...projectedProps && projectedEntries.length > 0 ? { projectedProps: Object.fromEntries(projectedEntries) } : {}
 		};
@@ -3752,15 +3766,17 @@ const fetchCalendarObjects = async (params) => {
 			} } } : {}
 		}
 	} }];
+	const calendarBaseUrl = ensureTrailingSlash(calendar.url);
+	const expandProps = expand && timeRange ? { [`c:expand`]: { _attributes: {
+		start: `${new Date(timeRange.start).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`,
+		end: `${new Date(timeRange.end).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`
+	} } } : {};
 	let initialResponses = [];
 	if (!objectUrls) initialResponses = await calendarQuery({
 		url: calendar.url,
 		props: {
 			[`d:getetag`]: {},
-			...expand && timeRange ? { [`c:calendar-data`]: { [`c:expand`]: { _attributes: {
-				start: `${new Date(timeRange.start).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`,
-				end: `${new Date(timeRange.end).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`
-			} } } } : {}
+			...expand && timeRange || !useMultiGet ? { [`c:calendar-data`]: expandProps } : {}
 		},
 		filters,
 		depth: "1",
@@ -3769,27 +3785,28 @@ const fetchCalendarObjects = async (params) => {
 		fetchOptions,
 		fetch: fetchOverride
 	});
-	const calendarObjectUrls = (objectUrls ?? initialResponses.map((res) => res.href ?? "")).filter((url) => typeof url === "string" && url.trim().length > 0).map((url) => url.startsWith("http") ? url : new URL(url, ensureTrailingSlash(calendar.url)).href).filter(urlFilter).map((url) => {
+	const filteredInitialResponses = objectUrls ? [] : initialResponses.flatMap((res) => {
+		if (typeof res.href !== "string" || res.href.trim().length === 0) return [];
+		const fullUrl = new URL(res.href, calendarBaseUrl).href;
+		return urlFilter(fullUrl) ? [{
+			res,
+			fullUrl
+		}] : [];
+	});
+	const calendarObjectUrls = (objectUrls ? objectUrls.filter((url) => typeof url === "string" && url.trim().length > 0).map((url) => new URL(url, calendarBaseUrl).href).filter(urlFilter) : filteredInitialResponses.map(({ fullUrl }) => fullUrl)).map((url) => {
 		const parsedUrl = new URL(url);
 		return `${parsedUrl.pathname}${parsedUrl.search}`;
 	});
 	const targetUrls = new Set(calendarObjectUrls.map((url) => getDAVUrlKey(url, calendar.url)));
 	let calendarObjectResults = [];
 	if (calendarObjectUrls.length > 0) {
-		if (expand && !objectUrls) calendarObjectResults = initialResponses.filter((res) => {
-			if (typeof res.href !== "string" || res.href.trim().length === 0) return false;
-			const fullUrl = res.href.startsWith("http") ? res.href : new URL(res.href, ensureTrailingSlash(calendar.url)).href;
-			return urlFilter(fullUrl);
-		});
+		if ((expand || !useMultiGet) && !objectUrls) calendarObjectResults = filteredInitialResponses.map(({ res }) => res);
 		else if (!useMultiGet) {
 			calendarObjectResults = await calendarQuery({
 				url: calendar.url,
 				props: {
 					[`d:getetag`]: {},
-					[`c:calendar-data`]: { ...expand && timeRange ? { [`c:expand`]: { _attributes: {
-						start: `${new Date(timeRange.start).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`,
-						end: `${new Date(timeRange.end).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`
-					} } } : {} }
+					[`c:calendar-data`]: expandProps
 				},
 				filters,
 				depth: "1",
@@ -3799,17 +3816,15 @@ const fetchCalendarObjects = async (params) => {
 				fetch: fetchOverride
 			});
 			calendarObjectResults = calendarObjectResults.filter((res) => {
-				const fullUrl = (res.href ?? "").startsWith("http") ? res.href ?? "" : new URL(res.href ?? "", ensureTrailingSlash(calendar.url)).href;
+				if (typeof res.href !== "string" || res.href.trim().length === 0) return false;
+				const fullUrl = new URL(res.href, calendarBaseUrl).href;
 				return targetUrls.has(getDAVUrlKey(fullUrl, calendar.url));
 			});
 		} else calendarObjectResults = await calendarMultiGet({
 			url: calendar.url,
 			props: {
 				[`d:getetag`]: {},
-				[`c:calendar-data`]: { ...expand && timeRange ? { [`c:expand`]: { _attributes: {
-					start: `${new Date(timeRange.start).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`,
-					end: `${new Date(timeRange.end).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`
-				} } } : {} }
+				[`c:calendar-data`]: expandProps
 			},
 			objectUrls: calendarObjectUrls,
 			depth: "1",
@@ -3909,15 +3924,16 @@ const syncCalendars = async (params) => {
 				urlFilter: (url) => getDAVUrlKey(url, collection.url) !== getDAVUrlKey(collection.url, collection.url)
 			});
 		};
+		const usesWebdavSync = Boolean(remote.reports?.includes("syncCollection"));
 		const collection = {
 			...remote,
-			ctag: local.ctag,
+			ctag: !usesWebdavSync && remote.syncToken && remote.syncToken !== local.syncToken && remote.ctag === local.ctag ? void 0 : local.ctag,
 			syncToken: local.syncToken,
 			objects: local.objects,
 			objectMultiGet: calendarMultiGet,
 			fetchObjects
 		};
-		const result = await smartCollectionSync({
+		const { objectMultiGet: _objectMultiGet, fetchObjects: _fetchObjects, ...synced } = await smartCollectionSync({
 			collection,
 			detailedResult: false,
 			headers: excludeHeaders(headers, headersToExclude),
@@ -3927,9 +3943,9 @@ const syncCalendars = async (params) => {
 			fetch: fetchOverride
 		});
 		return {
-			...result,
-			ctag: remote.reports?.includes("syncCollection") ? remote.ctag ?? result.ctag : result.ctag ?? remote.ctag,
-			syncToken: remote.reports?.includes("syncCollection") ? result.syncToken : remote.syncToken ?? result.syncToken
+			...synced,
+			ctag: usesWebdavSync ? remote.ctag ?? synced.ctag : synced.ctag ?? remote.ctag,
+			syncToken: usesWebdavSync ? synced.syncToken : remote.syncToken ?? synced.syncToken
 		};
 	}));
 	return detailedResult ? {
@@ -4257,6 +4273,15 @@ const protectionScopes = (challenge, url) => {
 		}
 	});
 };
+const matchesScope = (url, scope) => {
+	const scopeUrl = new URL(scope);
+	if (url.origin !== scopeUrl.origin) return false;
+	const scopePath = scopeUrl.pathname;
+	if (scopeUrl.search) return url.pathname === scopePath && url.search === scopeUrl.search;
+	if (scopePath === "/") return true;
+	if (scopePath.endsWith("/")) return url.pathname.startsWith(scopePath);
+	return url.pathname === scopePath || url.pathname.startsWith(`${scopePath}/`);
+};
 const createDigestAuthState = (active = true) => ({
 	active,
 	challenges: /* @__PURE__ */ new Map()
@@ -4284,8 +4309,19 @@ const createDigestFetch = (params) => {
 	const { credentials, fetch: fetchOverride } = params;
 	const requestFetch = fetchOverride ?? fetch;
 	const state = params.state ?? createDigestAuthState();
-	const authorize = async (init, url, method, uri) => {
-		const entry = state.challenges.get(url.origin)?.find((session) => session.scopes.some((scope) => url.href.startsWith(scope)));
+	const findSession = (url) => {
+		const sessions = state.challenges.get(url.origin);
+		if (!sessions) return void 0;
+		let best;
+		let bestLength = -1;
+		for (const session of sessions) for (const scope of session.scopes) if (matchesScope(url, scope) && scope.length > bestLength) {
+			best = session;
+			bestLength = scope.length;
+		}
+		return best;
+	};
+	const authorize = async (init, url, method, uri, explicitSession) => {
+		const entry = explicitSession ?? findSession(url);
 		if (!entry) return withoutAuthorization(init);
 		entry.nc += 1;
 		const { challenge, nc } = entry;
@@ -4312,11 +4348,11 @@ const createDigestFetch = (params) => {
 			...options,
 			allowSHA256: false
 		}) || selectDigestChallenge(header, options);
-		if (!challenge) return false;
+		if (!challenge) return;
 		try {
 			getCrypto(challenge.algorithm);
 		} catch (err) {
-			if (!state.active && err instanceof DigestUnsupportedError) return false;
+			if (!state.active && err instanceof DigestUnsupportedError) return void 0;
 			throw err;
 		}
 		if (!state.active) {
@@ -4327,21 +4363,27 @@ const createDigestFetch = (params) => {
 		const sessions = state.challenges.get(url.origin) ?? [];
 		const scopes = protectionScopes(challenge, url);
 		const known = sessions.find((session) => session.challenge.realm === challenge.realm && session.challenge.algorithm === challenge.algorithm && session.challenge.nonce === challenge.nonce);
-		state.challenges.set(url.origin, [{
+		const nextSession = known ? Object.assign(known, {
+			challenge,
+			scopes
+		}) : {
 			challenge,
 			scopes,
-			nc: known?.nc ?? 0,
-			cnonce: known?.cnonce ?? createCnonce()
-		}, ...sessions.filter((session) => session.challenge.realm !== challenge.realm)]);
-		return true;
+			nc: 0,
+			cnonce: createCnonce()
+		};
+		state.challenges.set(url.origin, [nextSession, ...sessions.filter((session) => session !== nextSession && session.challenge.realm !== challenge.realm)]);
+		return nextSession;
 	};
-	const request = async (input, init, url, retry) => {
+	const request = async (input, init, url, retry, explicitSession) => {
 		const method = (init.method ?? "GET").toUpperCase();
 		const uri = `${url.pathname}${url.search}`;
-		const response = await requestFetch(input, await authorize(init, url, method, uri));
-		if (response.status !== 401 || !retry || !isReplayable(init.body) || !acceptChallenge(response, url)) return response;
+		const response = await requestFetch(input, await authorize(init, url, method, uri, explicitSession));
+		if (response.status !== 401 || !retry || !isReplayable(init.body)) return response;
+		const challengedSession = acceptChallenge(response, url);
+		if (!challengedSession) return response;
 		await response.body?.cancel().catch(() => void 0);
-		return requestFetch(input, await authorize(init, url, method, uri));
+		return requestFetch(input, await authorize(init, url, method, uri, challengedSession));
 	};
 	return async (input, init = {}) => {
 		const url = toURL(input);
@@ -4350,27 +4392,29 @@ const createDigestFetch = (params) => {
 			...init,
 			credentials: init.credentials ?? "omit"
 		};
-		let challenged = false;
+		let challengedSession;
 		if (!state.active) {
 			const response = await requestFetch(input, init);
-			if (response.status !== 401 || !isReplayable(init.body) || (toURL(response.url ?? "") ?? url).origin !== url.origin || !acceptChallenge(response, toURL(response.url) ?? url)) return response;
+			const responseUrl = toURL(response.url ?? "") ?? url;
+			if (response.status !== 401 || !isReplayable(init.body) || responseUrl.origin !== url.origin) return response;
+			challengedSession = acceptChallenge(response, responseUrl);
+			if (!challengedSession) return response;
 			await response.body?.cancel().catch(() => void 0);
-			challenged = true;
 			init = {
 				...init,
 				credentials: init.credentials ?? "omit"
 			};
-			const finalUrl = toURL(response.url) ?? url;
+			const finalUrl = responseUrl;
 			if (finalUrl.href !== url.href) {
 				const method = (init.method ?? "GET").toUpperCase();
 				if (method !== "GET" && method !== "HEAD") throw new TypeError("tsdav: Digest negotiation after an automatic redirect requires the final DAV URL. Set serverUrl and collection URLs to their canonical locations.");
 				return request(finalUrl.href, {
 					...init,
 					redirect: "error"
-				}, finalUrl, false);
+				}, finalUrl, false, challengedSession);
 			}
 		}
-		if ((init.redirect ?? "follow") !== "follow" || !isReplayable(init.body)) return request(input, init, url, !challenged);
+		if ((init.redirect ?? "follow") !== "follow" || !isReplayable(init.body)) return request(input, init, url, !challengedSession, challengedSession);
 		let target = input;
 		let targetUrl = url;
 		let targetInit = {
@@ -4379,8 +4423,8 @@ const createDigestFetch = (params) => {
 		};
 		let leftOrigin = false;
 		for (let redirects = 0;; redirects += 1) {
-			const response = leftOrigin ? await requestFetch(target, targetInit) : await request(target, targetInit, targetUrl, !challenged);
-			challenged = false;
+			const response = leftOrigin ? await requestFetch(target, targetInit) : await request(target, targetInit, targetUrl, !challengedSession, challengedSession);
+			challengedSession = void 0;
 			if (response.type === "opaqueredirect") {
 				const method = (targetInit.method ?? "GET").toUpperCase();
 				if (method !== "GET" && method !== "HEAD") throw new TypeError("tsdav: Digest authentication cannot safely follow an opaque browser redirect for this method. Use the final DAV URL, including its trailing slash.");
@@ -4390,12 +4434,13 @@ const createDigestFetch = (params) => {
 				});
 				const finalUrl = toURL(resolved.url);
 				if (!finalUrl || finalUrl.origin !== url.origin || leftOrigin || resolved.status !== 401) return resolved;
-				if (!acceptChallenge(resolved, finalUrl)) return resolved;
+				const resolvedSession = acceptChallenge(resolved, finalUrl);
+				if (!resolvedSession) return resolved;
 				await resolved.body?.cancel().catch(() => void 0);
 				return request(finalUrl.href, {
 					...targetInit,
 					redirect: "error"
-				}, finalUrl, false);
+				}, finalUrl, false, resolvedSession);
 			}
 			const location = response.headers.get("location");
 			if (!REDIRECT_STATUSES.includes(response.status) || !location) return response;
@@ -4539,7 +4584,7 @@ const fetchHomeUrl = async (params) => {
 		fetchOptions,
 		fetch: fetchOverride
 	});
-	const matched = responses.find((r) => urlMatches(account.principalUrl, r.href, account.rootUrl));
+	const matched = responses.find((r) => urlMatches(account.principalUrl, r.href, account.principalUrl));
 	if (!matched || !matched.ok) {
 		debug$1(`Fetch home url failed with status ${matched?.statusText} and error ${JSON.stringify(responses.map((r) => r.error))}`);
 		throw new Error("cannot find homeUrl");
@@ -4549,7 +4594,7 @@ const fetchHomeUrl = async (params) => {
 		debug$1(`Fetch home url failed: server did not return a ${account.accountType === "caldav" ? "calendar-home-set" : "addressbook-home-set"} href`);
 		throw new Error("cannot find homeUrl");
 	}
-	const result = new URL(homeHref, ensureTrailingSlash(account.rootUrl)).href;
+	const result = new URL(homeHref, account.principalUrl).href;
 	debug$1(`Fetched home url ${result}`);
 	return result;
 };
@@ -4742,6 +4787,7 @@ const getBasicAuthHeaders = (credentials) => {
 	return { authorization: `Basic ${encodeBase64(`${credentials.username ?? ""}:${credentials.password ?? ""}`)}` };
 };
 const getBearerAuthHeaders = (credentials) => {
+	if (!credentials.accessToken) return {};
 	return { authorization: `Bearer ${credentials.accessToken}` };
 };
 const fetchOauthTokens = async (credentials, fetchOptions, fetchOverride) => {
@@ -4980,12 +5026,18 @@ var DAVClient = class {
 	async requestDefaults(params) {
 		const mergedFetchOptions = mergeFetchOptions(this.fetchOptions, params?.fetchOptions);
 		await this.authenticate(false, mergedFetchOptions, params?.fetch ?? this.fetchOverride);
+		const defaultHeaders = mergeHeaders(this.authHeaders, this.fetchOptions?.headers);
+		const { headers: _mergedHeaders, ...restMergedFetchOptions } = mergedFetchOptions;
+		const effectiveFetchOptions = params?.fetchOptions?.headers != null ? {
+			...restMergedFetchOptions,
+			headers: params.fetchOptions.headers
+		} : restMergedFetchOptions;
 		return {
 			url: this.serverUrl,
-			headers: this.authHeaders,
+			headers: defaultHeaders,
 			account: this.account,
-			fetchOptions: mergedFetchOptions,
-			fetch: authFetch(this, params?.fetch, params?.headersToExclude, mergeHeaders(params?.headers, params?.init?.headers, mergedFetchOptions.headers))
+			fetchOptions: effectiveFetchOptions,
+			fetch: authFetch(this, params?.fetch, params?.headersToExclude, mergeHeaders(this.fetchOptions?.headers, params?.headers, params?.init?.headers, params?.fetchOptions?.headers))
 		};
 	}
 	async invoke(fn, params) {

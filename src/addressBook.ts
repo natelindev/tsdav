@@ -15,8 +15,13 @@ import {
 } from './util/requestHelpers';
 import { getObjectUrl } from './util/objectUrl';
 import { getDAVUrlKey } from './util/syncHelpers';
-import { assertDAVDiscovery, assertDAVObjectResponses, getDAVText } from './util/responseHelpers';
-import { findMissingFieldNames, hasFields } from './util/typeHelpers';
+import {
+  assertDAVDiscovery,
+  assertDAVMultistatus,
+  assertDAVObjectResponses,
+  getDAVText,
+} from './util/responseHelpers';
+import { findMissingFieldNames, hasFields, hasOwn } from './util/typeHelpers';
 
 const debug = getLogger('tsdav:addressBook');
 
@@ -153,14 +158,16 @@ export const fetchAddressBooks = async (params?: {
     res
       .filter((r) => Object.keys(r.props?.resourcetype ?? {}).includes('addressbook'))
       .map((rs) => {
-        const displayName = rs.props?.displayname?._cdata ?? rs.props?.displayname;
-        debug(`Found address book named ${typeof displayName === 'string' ? displayName : ''},
+        const displayName = getDAVText(rs.props?.displayname) ?? '';
+        debug(`Found address book named ${displayName},
              props: ${JSON.stringify(rs.props)}`);
         return {
-          url: new URL(rs.href ?? '', ensureTrailingSlash(account.rootUrl ?? '')).href,
+          url: new URL(rs.href ?? '', ensureTrailingSlash(account.homeUrl ?? '')).href,
           ctag: getDAVText(rs.props?.getctag),
-          displayName: typeof displayName === 'string' ? displayName : '',
-          resourcetype: Object.keys(rs.props?.resourcetype ?? {}),
+          displayName,
+          resourcetype: Object.keys(rs.props?.resourcetype ?? {}).filter(
+            (key) => !key.startsWith('_'),
+          ),
           syncToken: getDAVText(rs.props?.syncToken),
         };
       })
@@ -211,12 +218,16 @@ export const fetchVCards = async (params: {
     );
   }
 
-  // List the address book with a plain PROPFIND (as vdirsyncer does) rather than an
-  // addressbook-query: some servers (e.g. OX App Suite, used by mailbox.org) answer
-  // the query's default FN prop-filter with an empty multistatus.
-  const listVCardUrls = async (): Promise<string[]> =>
-    (
-      await propfind({
+  const collectionUrlKey = getDAVUrlKey(addressBook.url, addressBook.url);
+  const collectionBaseUrl = ensureTrailingSlash(addressBook.url);
+
+  let initialResponses: DAVResponse[] = [];
+  if (!objectUrls) {
+    if (useMultiGet) {
+      // List the address book with a plain PROPFIND (as vdirsyncer does) rather than an
+      // addressbook-query: some servers (e.g. OX App Suite, used by mailbox.org) answer
+      // the query's default FN prop-filter with an empty multistatus.
+      initialResponses = await propfind({
         url: addressBook.url,
         props: {
           [`${DAVNamespaceShort.DAV}:getetag`]: {},
@@ -227,30 +238,53 @@ export const fetchVCards = async (params: {
         headersToExclude,
         fetchOptions,
         fetch: fetchOverride,
-      })
-    )
-      .filter((res) => !res.props?.resourcetype?.collection)
-      .map((res) => res.href ?? '');
+      });
+      assertDAVMultistatus(initialResponses, 'VCard fetch failed');
+    } else {
+      initialResponses = await addressBookQuery({
+        url: addressBook.url,
+        props: {
+          [`${DAVNamespaceShort.DAV}:getetag`]: {},
+          [`${DAVNamespaceShort.CARDDAV}:address-data`]: {},
+        },
+        depth: '1',
+        headers: excludeHeaders(headers, headersToExclude),
+        headersToExclude,
+        fetchOptions,
+        fetch: fetchOverride,
+      });
+    }
+  }
 
-  const vcardUrls = (objectUrls ?? (await listVCardUrls()))
-    .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
-    .map((url) =>
-      url.startsWith('http') ? url : new URL(url, ensureTrailingSlash(addressBook.url)).href,
-    )
-    .filter(
-      (url) =>
-        getDAVUrlKey(url, addressBook.url) !== getDAVUrlKey(addressBook.url, addressBook.url),
-    )
-    .filter(urlFilter)
-    .map((url) => {
-      const parsedUrl = new URL(url);
-      return `${parsedUrl.pathname}${parsedUrl.search}`;
-    });
+  const filteredInitialResponses = objectUrls
+    ? []
+    : initialResponses.flatMap((res) => {
+        if (typeof res.href !== 'string' || res.href.trim().length === 0) return [];
+        if (hasOwn(res.props?.resourcetype ?? {}, 'collection')) return [];
+        const fullUrl = new URL(res.href, collectionBaseUrl).href;
+        if (getDAVUrlKey(fullUrl, addressBook.url) === collectionUrlKey) return [];
+        return urlFilter(fullUrl) ? [{ res, fullUrl }] : [];
+      });
+
+  const vcardUrls = (
+    objectUrls
+      ? objectUrls
+          .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
+          .map((url) => new URL(url, collectionBaseUrl).href)
+          .filter((url) => getDAVUrlKey(url, addressBook.url) !== collectionUrlKey)
+          .filter(urlFilter)
+      : filteredInitialResponses.map(({ fullUrl }) => fullUrl)
+  ).map((url) => {
+    const parsedUrl = new URL(url);
+    return `${parsedUrl.pathname}${parsedUrl.search}`;
+  });
 
   const targetUrls = new Set(vcardUrls.map((url) => getDAVUrlKey(url, addressBook.url)));
   let vCardResults: DAVResponse[] = [];
   if (vcardUrls.length > 0) {
-    if (useMultiGet) {
+    if (!useMultiGet && !objectUrls) {
+      vCardResults = filteredInitialResponses.map(({ res }) => res);
+    } else if (useMultiGet) {
       vCardResults = await addressBookMultiGet({
         url: addressBook.url,
         props: {

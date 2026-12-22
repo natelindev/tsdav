@@ -1,10 +1,7 @@
 ---
-sidebar_position: 100
 title: LLM Integration
 description: AI-ready routes for LLMs to understand and interact with tsdav documentation
 ---
-
-# LLM Integration
 
 This documentation site provides special routes designed for Large Language Models (LLMs) to better understand and interact with the tsdav documentation. Whether you're using ChatGPT, Claude, Cursor, Copilot, or any other AI assistant, these routes make it easy to feed tsdav docs directly into your workflow.
 
@@ -30,13 +27,14 @@ A lightweight index of all documentation pages with titles, descriptions, and li
 
 ### Individual Pages as Markdown
 
-#### `/docs/[path].md`
+#### `/[path].md`
 
-You can access the raw Markdown source of any individual documentation page by appending `.md` to the docs URL. For example:
+You can access the plain-text Markdown of any documentation page by appending `.md` to its lowercase route path (lowercase legacy `/docs/[path].md` URLs also redirect here). For example:
 
-- [`/docs/intro.md`](https://tsdav.vercel.app/docs/intro.md) — Getting started guide
-- [`/docs/caldav/fetchCalendars.md`](https://tsdav.vercel.app/docs/caldav/fetchCalendars.md) — CalDAV calendar fetching
-- [`/docs/carddav/fetchVCards.md`](https://tsdav.vercel.app/docs/carddav/fetchVCards.md) — CardDAV vCard fetching
+- [`/intro.md`](/intro.md) — Getting started guide
+- [`/client.md`](/client.md) — `DAVClient` and `createDAVClient` reference
+- [`/caldav/fetchcalendars.md`](/caldav/fetchcalendars.md) — CalDAV calendar fetching
+- [`/carddav/fetchvcards.md`](/carddav/fetchvcards.md) — CardDAV vCard fetching
 
 This is useful when you want an AI assistant to focus on a specific topic without loading the entire documentation.
 
@@ -67,7 +65,7 @@ const response = await fetch('https://tsdav.vercel.app/llms-full.txt');
 const docs = await response.text();
 
 // Or fetch a specific page
-const calendarDocs = await fetch('https://tsdav.vercel.app/docs/caldav/fetchCalendars.md');
+const calendarDocs = await fetch('https://tsdav.vercel.app/caldav/fetchcalendars.md');
 const calendarContent = await calendarDocs.text();
 ```
 

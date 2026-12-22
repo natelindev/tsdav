@@ -39,7 +39,6 @@ describe('fetchVCards', () => {
         ok: true,
         status: 200,
         statusText: 'OK',
-        raw: '<xml/>',
         props: {
           getetag: '"123"',
         },
@@ -79,7 +78,6 @@ describe('fetchVCards', () => {
         ok: true,
         status: 200,
         statusText: 'OK',
-        raw: '<xml/>',
         props: {
           resourcetype: { addressbook: {}, collection: {} },
         },
@@ -89,7 +87,6 @@ describe('fetchVCards', () => {
         ok: true,
         status: 200,
         statusText: 'OK',
-        raw: '<xml/>',
         props: {
           getetag: '"123"',
         },
@@ -137,17 +134,7 @@ describe('fetchVCards', () => {
     );
   });
 
-  it('should use addressBookQuery when useMultiGet is false', async () => {
-    mockedPropfind.mockResolvedValueOnce([
-      {
-        href: '/user/addr/card1.vcf',
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        raw: '<xml/>',
-        props: { getetag: '"1"' },
-      },
-    ]);
+  it('should use a single addressBookQuery when useMultiGet is false', async () => {
     mockedCollectionQuery.mockResolvedValueOnce([
       {
         href: '/user/addr/card1.vcf',
@@ -166,6 +153,12 @@ describe('fetchVCards', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].data).toBe('BEGIN:VCARD\nEND:VCARD');
+    expect(mockedPropfind).not.toHaveBeenCalled();
+    expect(mockedCollectionQuery).toHaveBeenCalledTimes(1);
+    expect(mockedCollectionQuery.mock.calls[0][0].body['addressbook-query']['d:prop']).toEqual({
+      'd:getetag': {},
+      'card:address-data': {},
+    });
   });
 
   it('should return empty when no vcard URLs match', async () => {
@@ -206,7 +199,6 @@ describe('fetchVCards', () => {
         ok: true,
         status: 200,
         statusText: 'OK',
-        raw: '<xml/>',
         props: { getetag: '"1"' },
       },
     ]);
@@ -342,6 +334,67 @@ describe('fetchVCards', () => {
     });
 
     expect(mockedPropfind).not.toHaveBeenCalled();
+  });
+
+  it('should reject failed or non-multistatus PROPFIND listing responses', async () => {
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        href: 'http://example.com/user/addr/',
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        raw: 'Unauthorized',
+      },
+    ]);
+
+    await expect(
+      fetchVCards({ addressBook: { url: 'http://example.com/user/addr/' } }),
+    ).rejects.toThrow('VCard fetch failed: 401 Unauthorized');
+
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        href: 'http://example.com/user/addr/',
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        raw: '<html>login</html>',
+      },
+    ]);
+
+    await expect(
+      fetchVCards({ addressBook: { url: 'http://example.com/user/addr/' } }),
+    ).rejects.toThrow('VCard fetch failed: expected a DAV multistatus response');
+
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        raw: { multistatus: { response: {} } },
+      },
+    ]);
+
+    await expect(
+      fetchVCards({ addressBook: { url: 'http://example.com/user/addr/' } }),
+    ).rejects.toThrow('VCard fetch failed: missing href in DAV response');
+  });
+
+  it('should return empty array for an empty PROPFIND multistatus listing', async () => {
+    mockedPropfind.mockResolvedValueOnce([
+      {
+        ok: true,
+        status: 207,
+        statusText: 'Multi-Status',
+        raw: { multistatus: {} },
+      },
+    ]);
+
+    const result = await fetchVCards({
+      addressBook: { url: 'http://example.com/user/addr/' },
+    });
+
+    expect(result).toEqual([]);
+    expect(mockedCollectionQuery).not.toHaveBeenCalled();
   });
 });
 

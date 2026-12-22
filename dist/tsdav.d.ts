@@ -313,7 +313,7 @@ declare const _default: {
     }) => Promise<import(".").DAVAccount>;
     defaultParam: <F extends (...args: any[]) => any>(fn: F, params: Partial<Parameters<F>[0]>) => (...args: Parameters<F>) => ReturnType<F>;
     getBasicAuthHeaders: (credentials: import(".").DAVCredentials) => {
-        authorization?: string;
+        authorization: string;
     };
     getBearerAuthHeaders: (credentials: import(".").DAVCredentials) => {
         authorization?: string;

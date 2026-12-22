@@ -7,4 +7,4 @@ description: "TypeScript type definition for DAVVCard representing a parsed Card
 export type DAVVCard = DAVObject;
 ```
 
-alias of [DAVObject](DAVObject.md)
+alias of [DAVObject](/types/davobject/)

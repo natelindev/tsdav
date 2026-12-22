@@ -192,6 +192,10 @@
   color: #0284c7;
 }
 
+:root[data-theme='light'] .copiedText {
+  color: #0369a1 !important;
+}
+
 :root[data-theme='light'] .dropdownToggle {
   border-left-color: rgba(0, 0, 0, 0.08);
   color: #64748b;
@@ -212,6 +216,12 @@
   background: #f1f5f9;
   border-color: #e2e8f0;
   color: #0284c7;
+}
+
+:root[data-theme='light'] .menuItem:hover .itemIconWrapper {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
 }
 
 :root[data-theme='light'] .itemTitle {

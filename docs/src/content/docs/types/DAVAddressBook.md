@@ -7,4 +7,4 @@ description: "TypeScript type definition for DAVAddressBook representing a CardD
 export type DAVAddressBook = DAVCollection;
 ```
 
-alias of [DAVCollection](DAVCollection.md)
+alias of [DAVCollection](/types/davcollection/)

@@ -206,7 +206,9 @@ export const fetchHomeUrl = async (params: {
     fetch: fetchOverride,
   });
 
-  const matched = responses.find((r) => urlMatches(account.principalUrl, r.href, account.rootUrl));
+  const matched = responses.find((r) =>
+    urlMatches(account.principalUrl, r.href, account.principalUrl),
+  );
   if (!matched || !matched.ok) {
     debug(
       `Fetch home url failed with status ${matched?.statusText} and error ${JSON.stringify(responses.map((r) => r.error))}`,
@@ -228,7 +230,7 @@ export const fetchHomeUrl = async (params: {
     throw new Error('cannot find homeUrl');
   }
 
-  const result = new URL(homeHref, ensureTrailingSlash(account.rootUrl)).href;
+  const result = new URL(homeHref, account.principalUrl).href;
   debug(`Fetched home url ${result}`);
   return result;
 };

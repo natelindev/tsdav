@@ -1,6 +1,8 @@
 /* tsdav Blue Theme inspired by tsdav logo and modern doc designs */
 
 :root {
+  color-scheme: light dark;
+  --sl-sidebar-width: 19.75rem;
   --sl-font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --sl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -23,7 +25,12 @@
   --ec-frm-tooltipSuccessFg: #ffffff;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 :root[data-theme='light'] {
+  color-scheme: light;
   --sl-color-accent-low: #e0f2fe;
   --sl-color-accent: #0284c7;
   --sl-color-accent-high: #0369a1;
@@ -62,14 +69,24 @@ header.header {
 .sidebar-content a {
   display: flex !important;
   align-items: center !important;
-  gap: 0.5rem !important;
+  gap: 0.4rem !important;
+  font-size: 0.8125rem;
 }
 
 .sidebar-content a[aria-current='page'] {
   background-color: rgba(86, 152, 238, 0.12) !important;
-  color: #93c5fd !important;
+  color: var(--sl-color-accent-high) !important;
   font-weight: 600;
   border-radius: 8px;
+}
+
+:root[data-theme='light'] .sidebar-pane {
+  border-right-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .sidebar-content a[aria-current='page'] {
+  background-color: rgba(2, 132, 199, 0.1) !important;
+  color: var(--sl-color-accent-high) !important;
 }
 
 /* Sidebar method badges: positioned on the LEFT, Suno-inspired distinct colors */
@@ -77,9 +94,9 @@ header.header {
   order: -1 !important;
   margin-inline-end: 0 !important;
   font-family: var(--sl-font-mono) !important;
-  font-size: 0.625rem !important;
+  font-size: 0.6rem !important;
   font-weight: 700 !important;
-  padding: 0.12rem 0.45rem !important;
+  padding: 0.1rem 0.38rem !important;
   border-radius: 4px !important;
   letter-spacing: 0.04em !important;
   line-height: 1.2 !important;
@@ -240,52 +257,114 @@ header.header {
   border-radius: 9999px;
   background: rgba(86, 152, 238, 0.1);
   border: 1px solid rgba(86, 152, 238, 0.3);
-  color: #93c5fd;
+  color: var(--sl-color-accent-high);
   font-size: 0.8rem;
   font-weight: 600;
   margin-bottom: 1.25rem;
 }
 
-/* Professional Table styling across all docs */
+:root[data-theme='light'] .badge-pill {
+  background: rgba(2, 132, 199, 0.08);
+  border-color: rgba(2, 132, 199, 0.25);
+  color: var(--sl-color-accent-high);
+}
+
+/* Professional Table styling across all docs: full-width native table inside scrollable wrapper */
+.sl-markdown-content .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(86, 152, 238, 0.2);
+  background: rgba(15, 23, 42, 0.4);
+  margin: 1.5rem 0;
+}
+
+.sl-markdown-content .table-wrapper:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+.sl-markdown-content .table-wrapper > table:not(:where(.not-content *)),
 .sl-markdown-content table:not(:where(.not-content *)) {
   display: table !important;
   width: 100% !important;
-  max-width: 100% !important;
+  max-width: none !important;
   border-collapse: separate !important;
   border-spacing: 0 !important;
-  border-radius: 10px !important;
-  overflow: hidden !important;
-  border: 1px solid rgba(86, 152, 238, 0.2) !important;
-  background: rgba(15, 23, 42, 0.4) !important;
-  margin: 1.5rem 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
 }
 
 .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
-  padding: 0.85rem 1.25rem !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  vertical-align: middle !important;
+  padding: 0.7rem 0.875rem;
+  font-size: 0.9375rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+}
+
+.sl-markdown-content td:has(ul, ol):not(:where(.not-content *)) {
+  vertical-align: top;
+}
+
+.sl-markdown-content td :is(ul, ol):not(:where(.not-content *)) {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+}
+
+.sl-markdown-content .table-wrapper > table:has(ul, ol):not(:where(.not-content *)) {
+  min-width: 36rem;
 }
 
 .sl-markdown-content th:not(:where(.not-content *)) {
-  background-color: rgba(86, 152, 238, 0.08) !important;
-  color: #93c5fd !important;
-  font-weight: 600 !important;
-  font-size: 0.875rem !important;
-  letter-spacing: 0.02em !important;
+  background-color: rgba(86, 152, 238, 0.08);
+  color: var(--sl-color-accent-high);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+.sl-markdown-content th:not([align]):not([style*='text-align']):not(:where(.not-content *)) {
+  text-align: left;
 }
 
 .sl-markdown-content tr:last-child td:not(:where(.not-content *)) {
-  border-bottom: none !important;
+  border-bottom: none;
 }
 
 .sl-markdown-content tbody tr:hover td:not(:where(.not-content *)) {
-  background-color: rgba(86, 152, 238, 0.04) !important;
+  background-color: rgba(86, 152, 238, 0.04);
 }
 
-/* Center checkmarks and status indicators in columns */
-.sl-markdown-content th:not(:first-child),
-.sl-markdown-content td:not(:first-child) {
-  text-align: center !important;
+:root[data-theme='light'] .sl-markdown-content .table-wrapper {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+}
+
+:root[data-theme='light'] .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .sl-markdown-content th:not(:where(.not-content *)) {
+  background-color: #f1f5f9;
+  color: var(--sl-color-accent-high);
+}
+
+:root[data-theme='light'] .sl-markdown-content tbody tr:hover td:not(:where(.not-content *)) {
+  background-color: rgba(2, 132, 199, 0.04);
+}
+
+/* Keep long inline code identifiers/URLs from overflowing narrow mobile viewports */
+.sl-markdown-content :not(pre) > code:not(:where(.not-content *)) {
+  overflow-wrap: anywhere;
+}
+
+/* Keep footer pagination cards clean for long camelCase API/type names */
+.pagination-links .link-title {
+  font-size: 1.05rem !important;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 /* Expressive code frame styling */
@@ -296,6 +375,14 @@ header.header {
 
 .expressive-code .header {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+:root[data-theme='light'] .expressive-code .frame {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+:root[data-theme='light'] .expressive-code .header {
+  border-bottom-color: rgba(15, 23, 42, 0.1) !important;
 }
 
 /* Expressive Code copy tooltip blue brand override (no green) */
@@ -317,6 +404,10 @@ starlight-tabs [role='tablist'] {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
   gap: 0.5rem !important;
   padding-bottom: 0 !important;
+}
+
+:root[data-theme='light'] starlight-tabs [role='tablist'] {
+  border-bottom-color: rgba(15, 23, 42, 0.12) !important;
 }
 
 starlight-tabs .tab > [role='tab'] {
@@ -341,7 +432,7 @@ starlight-tabs .tab > [role='tab']:hover {
 }
 
 starlight-tabs .tab [role='tab'][aria-selected='true'] {
-  color: #93c5fd !important;
-  border-bottom-color: #5698ee !important;
+  color: var(--sl-color-accent-high) !important;
+  border-bottom-color: var(--sl-color-accent) !important;
   font-weight: 600 !important;
 }

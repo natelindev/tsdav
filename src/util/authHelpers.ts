@@ -102,7 +102,7 @@ export const defaultParam =
     return fn(mergedParams);
   };
 
-export const getBasicAuthHeaders = (credentials: DAVCredentials): { authorization?: string } => {
+export const getBasicAuthHeaders = (credentials: DAVCredentials): { authorization: string } => {
   // NOTE: never log the actual token. Even under DEBUG it would leak
   // credentials to stdout / log aggregators.
   debug(`Basic auth token generated for user "${credentials.username ?? ''}"`);
@@ -112,6 +112,9 @@ export const getBasicAuthHeaders = (credentials: DAVCredentials): { authorizatio
 };
 
 export const getBearerAuthHeaders = (credentials: DAVCredentials): { authorization?: string } => {
+  if (!credentials.accessToken) {
+    return {};
+  }
   return {
     authorization: `Bearer ${credentials.accessToken}`,
   };

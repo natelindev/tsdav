@@ -85,7 +85,9 @@ export const fetchCalendarUserAddresses = async (params: {
     fetch: fetchOverride,
   });
 
-  const matched = responses.find((r) => urlMatches(account.principalUrl, r.href, account.rootUrl));
+  const matched = responses.find((r) =>
+    urlMatches(account.principalUrl, r.href, account.principalUrl),
+  );
   if (!matched || !matched.ok) {
     throw new Error('cannot find calendarUserAddresses');
   }
@@ -97,9 +99,9 @@ export const fetchCalendarUserAddresses = async (params: {
   } else if (rawHrefs) {
     hrefArray = [rawHrefs];
   }
-  const addresses: string[] = hrefArray.filter(
-    (h: unknown): h is string => typeof h === 'string' && h.length > 0,
-  );
+  const addresses: string[] = hrefArray
+    .map((h) => getDAVText(h)?.trim())
+    .filter((h): h is string => typeof h === 'string' && h.length > 0);
 
   debug(`Fetched calendar user addresses ${addresses}`);
   return addresses;
@@ -308,21 +310,21 @@ export const fetchCalendars = async (params?: {
       })
       .map((rs) => {
         // debug(`Found calendar ${rs.props?.displayname}`);
-        const description = rs.props?.calendarDescription;
-        const timezone = rs.props?.calendarTimezone;
         const compSet = rs.props?.supportedCalendarComponentSet?.comp;
         const projectedEntries = Object.entries(rs.props ?? {}).filter(
           ([key]) => projectedProps?.[key],
         );
         return {
-          description: typeof description === 'string' ? description : '',
-          timezone: typeof timezone === 'string' ? timezone : '',
-          url: new URL(rs.href ?? '', ensureTrailingSlash(account.rootUrl ?? '')).href,
+          description: getDAVText(rs.props?.calendarDescription) ?? '',
+          timezone: getDAVText(rs.props?.calendarTimezone) ?? '',
+          url: new URL(rs.href ?? '', ensureTrailingSlash(account.homeUrl ?? '')).href,
           ctag: getDAVText(rs.props?.getctag),
-          calendarColor: rs.props?.calendarColor,
+          calendarColor: getDAVText(rs.props?.calendarColor),
           displayName: getDAVText(rs.props?.displayname),
           components: extractComponentNames(compSet),
-          resourcetype: Object.keys(rs.props?.resourcetype ?? {}),
+          resourcetype: Object.keys(rs.props?.resourcetype ?? {}).filter(
+            (key) => !key.startsWith('_'),
+          ),
           syncToken: getDAVText(rs.props?.syncToken),
           ...(projectedProps && projectedEntries.length > 0
             ? { projectedProps: Object.fromEntries(projectedEntries) }
@@ -419,6 +421,22 @@ export const fetchCalendarObjects = async (params: {
     },
   ];
 
+  const calendarBaseUrl = ensureTrailingSlash(calendar.url);
+  const expandProps =
+    expand && timeRange
+      ? {
+          [`${DAVNamespaceShort.CALDAV}:expand`]: {
+            _attributes: {
+              start: `${new Date(timeRange.start)
+                .toISOString()
+                .slice(0, 19)
+                .replace(/[-:.]/g, '')}Z`,
+              end: `${new Date(timeRange.end).toISOString().slice(0, 19).replace(/[-:.]/g, '')}Z`,
+            },
+          },
+        }
+      : {};
+
   let initialResponses: DAVResponse[] = [];
   // fetch all objects of the calendar
   if (!objectUrls) {
@@ -426,22 +444,9 @@ export const fetchCalendarObjects = async (params: {
       url: calendar.url,
       props: {
         [`${DAVNamespaceShort.DAV}:getetag`]: {},
-        ...(expand && timeRange
+        ...((expand && timeRange) || !useMultiGet
           ? {
-              [`${DAVNamespaceShort.CALDAV}:calendar-data`]: {
-                [`${DAVNamespaceShort.CALDAV}:expand`]: {
-                  _attributes: {
-                    start: `${new Date(timeRange.start)
-                      .toISOString()
-                      .slice(0, 19)
-                      .replace(/[-:.]/g, '')}Z`,
-                    end: `${new Date(timeRange.end)
-                      .toISOString()
-                      .slice(0, 19)
-                      .replace(/[-:.]/g, '')}Z`,
-                  },
-                },
-              },
+              [`${DAVNamespaceShort.CALDAV}:calendar-data`]: expandProps,
             }
           : {}),
       },
@@ -454,54 +459,38 @@ export const fetchCalendarObjects = async (params: {
     });
   }
 
-  const calendarObjectUrls = (objectUrls ?? initialResponses.map((res) => res.href ?? ''))
-    .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
-    .map((url) =>
-      url.startsWith('http') ? url : new URL(url, ensureTrailingSlash(calendar.url)).href,
-    ) // patch up to full url if url is not full
-    .filter(urlFilter) // custom filter function on calendar objects
-    .map((url) => {
-      const parsedUrl = new URL(url);
-      return `${parsedUrl.pathname}${parsedUrl.search}`;
-    }); // obtain the path and query of the url
+  const filteredInitialResponses = objectUrls
+    ? []
+    : initialResponses.flatMap((res) => {
+        if (typeof res.href !== 'string' || res.href.trim().length === 0) return [];
+        const fullUrl = new URL(res.href, calendarBaseUrl).href;
+        return urlFilter(fullUrl) ? [{ res, fullUrl }] : [];
+      });
+
+  const calendarObjectUrls = (
+    objectUrls
+      ? objectUrls
+          .filter((url): url is string => typeof url === 'string' && url.trim().length > 0)
+          .map((url) => new URL(url, calendarBaseUrl).href) // patch up to full url if url is not full
+          .filter(urlFilter) // custom filter function on calendar objects
+      : filteredInitialResponses.map(({ fullUrl }) => fullUrl)
+  ).map((url) => {
+    const parsedUrl = new URL(url);
+    return `${parsedUrl.pathname}${parsedUrl.search}`;
+  }); // obtain the path and query of the url
 
   const targetUrls = new Set(calendarObjectUrls.map((url) => getDAVUrlKey(url, calendar.url)));
   let calendarObjectResults: DAVResponse[] = [];
 
   if (calendarObjectUrls.length > 0) {
-    if (expand && !objectUrls) {
-      calendarObjectResults = initialResponses.filter((res) => {
-        if (typeof res.href !== 'string' || res.href.trim().length === 0) {
-          return false;
-        }
-        const fullUrl = res.href.startsWith('http')
-          ? res.href
-          : new URL(res.href, ensureTrailingSlash(calendar.url)).href;
-        return urlFilter(fullUrl);
-      });
+    if ((expand || !useMultiGet) && !objectUrls) {
+      calendarObjectResults = filteredInitialResponses.map(({ res }) => res);
     } else if (!useMultiGet) {
       calendarObjectResults = await calendarQuery({
         url: calendar.url,
         props: {
           [`${DAVNamespaceShort.DAV}:getetag`]: {},
-          [`${DAVNamespaceShort.CALDAV}:calendar-data`]: {
-            ...(expand && timeRange
-              ? {
-                  [`${DAVNamespaceShort.CALDAV}:expand`]: {
-                    _attributes: {
-                      start: `${new Date(timeRange.start)
-                        .toISOString()
-                        .slice(0, 19)
-                        .replace(/[-:.]/g, '')}Z`,
-                      end: `${new Date(timeRange.end)
-                        .toISOString()
-                        .slice(0, 19)
-                        .replace(/[-:.]/g, '')}Z`,
-                    },
-                  },
-                }
-              : {}),
-          },
+          [`${DAVNamespaceShort.CALDAV}:calendar-data`]: expandProps,
         },
         filters,
         depth: '1',
@@ -511,9 +500,8 @@ export const fetchCalendarObjects = async (params: {
         fetch: fetchOverride,
       });
       calendarObjectResults = calendarObjectResults.filter((res) => {
-        const fullUrl = (res.href ?? '').startsWith('http')
-          ? (res.href ?? '')
-          : new URL(res.href ?? '', ensureTrailingSlash(calendar.url)).href;
+        if (typeof res.href !== 'string' || res.href.trim().length === 0) return false;
+        const fullUrl = new URL(res.href, calendarBaseUrl).href;
         return targetUrls.has(getDAVUrlKey(fullUrl, calendar.url));
       });
     } else {
@@ -521,24 +509,7 @@ export const fetchCalendarObjects = async (params: {
         url: calendar.url,
         props: {
           [`${DAVNamespaceShort.DAV}:getetag`]: {},
-          [`${DAVNamespaceShort.CALDAV}:calendar-data`]: {
-            ...(expand && timeRange
-              ? {
-                  [`${DAVNamespaceShort.CALDAV}:expand`]: {
-                    _attributes: {
-                      start: `${new Date(timeRange.start)
-                        .toISOString()
-                        .slice(0, 19)
-                        .replace(/[-:.]/g, '')}Z`,
-                      end: `${new Date(timeRange.end)
-                        .toISOString()
-                        .slice(0, 19)
-                        .replace(/[-:.]/g, '')}Z`,
-                    },
-                  },
-                }
-              : {}),
-          },
+          [`${DAVNamespaceShort.CALDAV}:calendar-data`]: expandProps,
         },
         objectUrls: calendarObjectUrls,
         depth: '1',
@@ -728,9 +699,18 @@ export const syncCalendars: SyncCalendars = async (params: {
             getDAVUrlKey(url, collection.url) !== getDAVUrlKey(collection.url, collection.url),
         });
       };
+      const usesWebdavSync = Boolean(remote.reports?.includes('syncCollection'));
       const collection: DAVCalendar = {
         ...remote,
-        ctag: local.ctag,
+        // If basic sync is used because sync-collection is unavailable, a changed
+        // syncToken with an unchanged ctag must still trigger a full fetch.
+        ctag:
+          !usesWebdavSync &&
+          remote.syncToken &&
+          remote.syncToken !== local.syncToken &&
+          remote.ctag === local.ctag
+            ? undefined
+            : local.ctag,
         syncToken: local.syncToken,
         objects: local.objects,
         objectMultiGet: calendarMultiGet,
@@ -745,14 +725,11 @@ export const syncCalendars: SyncCalendars = async (params: {
         fetchOptions,
         fetch: fetchOverride,
       });
+      const { objectMultiGet: _objectMultiGet, fetchObjects: _fetchObjects, ...synced } = result;
       return {
-        ...result,
-        ctag: remote.reports?.includes('syncCollection')
-          ? (remote.ctag ?? result.ctag)
-          : (result.ctag ?? remote.ctag),
-        syncToken: remote.reports?.includes('syncCollection')
-          ? result.syncToken
-          : (remote.syncToken ?? result.syncToken),
+        ...synced,
+        ctag: usesWebdavSync ? (remote.ctag ?? synced.ctag) : (synced.ctag ?? remote.ctag),
+        syncToken: usesWebdavSync ? synced.syncToken : (remote.syncToken ?? synced.syncToken),
       };
     }),
   );

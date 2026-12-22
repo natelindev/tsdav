@@ -1,6 +1,5 @@
 ---
 title: 'supportedReportSet'
-sidebar_position: 4
 description: "Query supported report types (sync-collection, calendar-query) on a collection."
 ---
 
@@ -19,10 +18,11 @@ const reports = await supportedReportSet({
 
 ### Arguments
 
-- `collection` **required**, [DAVCollection](../../types/DAVCollection.md) to query on
+- `collection` **required**, [DAVCollection](/types/davcollection/) to query on
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

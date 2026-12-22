@@ -10,25 +10,18 @@
  *   - Cloudflare Workers, Electron, KaiOS 3+
  *
  * Exotic hosts without a global `fetch` must either install a polyfill on
- * `globalThis` before importing tsdav, or pass their own `fetch`
+ * `globalThis` before making a request, or pass their own `fetch`
  * implementation to `createDAVClient`, the `DAVClient` constructor, or the
  * individual request helpers.
  */
-const resolveFetch = (): typeof globalThis.fetch => {
+export const fetch: typeof globalThis.fetch = (...args) => {
   if (typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function') {
-    return globalThis.fetch.bind(globalThis);
+    return globalThis.fetch(...args);
   }
-  // Return a thunk that throws on first invocation rather than at module
-  // load time, so that consumers who always supply their own `fetch` via
-  // the public API do not trip this check merely by importing tsdav.
-  return ((): never => {
-    throw new Error(
-      'tsdav: global fetch is not available in this runtime. ' +
-        'Upgrade to Node.js >= 18, run under a browser/Bun/Deno, or install a fetch polyfill ' +
-        'on globalThis before importing tsdav. You can also pass a custom `fetch` implementation ' +
-        'to `createDAVClient`, `DAVClient`, or individual request helpers.',
-    );
-  }) as unknown as typeof globalThis.fetch;
+  throw new Error(
+    'tsdav: global fetch is not available in this runtime. ' +
+      'Upgrade to Node.js >= 18, run under a browser/Bun/Deno, or install a fetch polyfill ' +
+      'on globalThis before making a request. You can also pass a custom `fetch` implementation ' +
+      'to `createDAVClient`, `DAVClient`, or individual request helpers.',
+  );
 };
-
-export const fetch = resolveFetch();

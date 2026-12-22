@@ -1,6 +1,5 @@
 ---
 title: 'deleteCalendarObject'
-sidebar_position: 10
 description: "Delete a calendar object from a CalDAV collection by object URL and ETag."
 ---
 
@@ -22,10 +21,11 @@ const result = await deleteCalendarObject({
 
 ### Arguments
 
-- `calendarObject` **required**, [DAVCalendarObject](../types/DAVCalendarObject.md) to delete
+- `calendarObject` **required**, [DAVCalendarObject](/types/davcalendarobject/) to delete
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
+- `fetch` custom fetch implementation
 
 ### Return Value
 

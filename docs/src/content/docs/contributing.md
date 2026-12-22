@@ -1,16 +1,13 @@
 ---
 title: 'Contributing'
-sidebar_position: 8
 description: "Contribution guide, local setup, build commands, and testing workflow for the tsdav library and documentation."
 ---
-
-# Contributing
 
 Use Node.js 22.12+ for development and tests (Vitest 5 requires it). The published library
 continues to support Node.js 18+.
 
-First you need to clone the repo and install dependencies with `pnpm install`.
-The repo pins pnpm 10.34.4 for local, CI, and Vercel builds.
+First clone the repository and install dependencies with `pnpm install`.
+The repository pins `pnpm@12.11.2` for local, CI, and Vercel builds.
 Vercel installs the docs package with `pnpm install --frozen-lockfile`.
 
 ### Build
@@ -22,9 +19,10 @@ Building release artifacts uses Rolldown and requires Node.js 20.19+ or
 pnpm build
 ```
 
-#### Test
+### Test
 
 Run `pnpm test:unit` for the unit suite; it does not require provider credentials.
+Also run `pnpm typecheck`, `pnpm lint`, `pnpm test:consumer`, and `pnpm test:examples`.
 
 For live provider integration tests, configure a `.env` file from `.env.example`:
 
@@ -32,157 +30,158 @@ For live provider integration tests, configure a `.env` file from `.env.example`
 cp .env.example .env
 ```
 
-and fill in the missing values
+and fill in the missing values.
 
-If you didn't add any new api, you should set MOCK_FETCH="true".
-If you added new api and need to test against cloud providers, you should set
-MOCK_FETCH="false" and RECORD_NETWORK_REQUESTS="true" to updated network request mock data.
+If you did not add any new API, set `MOCK_FETCH="true"`.
+If you added a new API and need to test against cloud providers, set
+`MOCK_FETCH="false"` and `RECORD_NETWORK_REQUESTS="true"` to update recorded network fixtures.
 
-### Docs dependency verification
+### Documentation site (Astro Starlight)
 
-Run `pnpm --dir docs test` to verify the image parser used by Docusaurus. These tests run
-malformed images in child processes with timeouts, and also check valid image dimensions through
-CommonJS, ESM, buffer, and file APIs.
+The documentation site lives under `docs/` and is built with Astro Starlight:
 
-The docs package overrides `image-size` with `image-size-next@2.1.1`, a compatible fork that fixes
-CVE-2025-71329 and CVE-2025-71330. Keep the override until Docusaurus depends on a fixed parser;
-removing it would reintroduce the vulnerable upstream package. See the
-[fork's changelog](https://github.com/lcf2212dev/image-size-next/blob/main/CHANGELOG.md).
+```bash
+pnpm --dir docs dev       # Local dev server
+pnpm --dir docs typecheck # Astro + TypeScript checks
+pnpm --dir docs build     # Production build to docs/dist/
+pnpm --dir docs test      # Post-build link, HTML, LLM route, and converter checks
+```
 
-### WEBDAV quick guide
+### WebDAV quick guide
 
-WEBDAV uses xml for all its data when communicating, the basic element is `object`, multiple `object`s can form a `collection`, webdav server have `account`s and an `account` have a `principal` resource (i.e the default, main resource) and under that principal resource we have `home set` of the said resource where your actual resources are.
+WebDAV uses XML for all metadata communication. The basic element is an `object`, multiple `object`s form a `collection`, a WebDAV server has `account`s, each `account` has a `principal` resource (the user's main resource), and under that principal we discover the `home set` where calendars or address books live.
 
-`syncToken` and `ctag` are basically like hash of the object/collection, if anything in it changes, this token will change.
+`syncToken` and `ctag` act like change tokens for a collection: whenever its contents change, the token changes.
 
-For caldav, the calendar data in caldav are in `rfc5545` ical format, there's `iCal2Js` and `js2iCal` function with my other project [pretty-jcal](https://github.com/natelindev/pretty-jcal) to help your convert them from/to js objects.
+For CalDAV, calendar data uses the [RFC 5545](https://datatracker.ietf.org/doc/html/rfc5545) iCalendar format. You can parse and serialize iCalendar data with libraries such as `ical.js` or [pretty-jcal](https://github.com/natelindev/pretty-jcal).
 
-Here's cheat sheet on webdav operations compared with rest:
+Here is a cheat sheet comparing WebDAV operations with REST:
 
+<div class="table-wrapper" tabindex="0" role="region" aria-label="WebDAV and REST comparison">
 <table>
-	<thead>
-		<tr>
-			<th>Operation</th>
-			<th>Webdav</th>
-			<th>REST</th>
-		</tr>
-	</thead>
-	<tbody>
-		<tr>
-			<td>Create collection</td>
-			<td>
-				<ul>
-					<li>predefined id: `MKCOL /entities/$predefined_id`</li>
-					<li>no predefined id: not possible</li>
-					<li>can set attributes right away with extended-mkcol extension</li>
-					<li>Status: 201 Created</li>
-				</ul>
-			</td>
-			<td rowspan="2">
-				<ul>
-					<li>`POST /entities` with JSON body with attributes, response contains new id</li>
-					<li>Status: 200 with new id and optionally the whole object</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Create entity</td>
-			<td>
-				<ul>
-					<li>predefined id: `PUT /entities/$predefined_id` with body, empty response</li>
-					<li>no predefined id: `POST /entities`, receive id as part of Content-Location header</li>
-					<li>can't set attributes right away, need subsequent PROPPATCH</li>
-					<li>Status: 201 Created</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Update entity body</td>
-			<td>
-				<ul>
-					<li>`PUT /entities/$predefined_id` with new body (no attributes)</li>
-					<li>Status: 204 No Content</li>
-				</ul>
-			</td>
-			<td rowspan="2">
-				<ul>
-					<li>Full: `PUT /entities/$id` with full JSON body with attributes</li>
-					<li>Status 200, receive full object back</li>
-					<li>Partial: `PATCH /entities/$id` with partial JSON containing only attributes to update.</li>
-					<li>Status 200, full/partial object returned</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Update entity attributes</td>
-			<td>
-				<ul>
-					<li>`PROPPATCH /entities/$id` with XML body of attributes to change</li>
-					<li>Status: 207, XML body with accepted attributes</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Delete entity</td>
-			<td colspan="2">
-				<ul>
-					<li>`DELETE /entities/$id`</li>
-					<li>Sattus: 204 no content</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>List entities</td>
-			<td>
-				<ul>
-					<li>`PROPFIND /entities` with XML body of attributes to fetch</li>
-					<li>Status 207 multi-status XML response with multiple entities and their respective attributes</li>
-				</ul>
-			</td>
-			<td>
-				<ul>
-					<li>`GET /entities`</li>
-					<li>Status: 200 OK, receive JSON response array with JSON body of entity attributes</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Get entity</td>
-			<td>
-				<ul>
-					<li>`GET /entities/$id`</li>
-					<li>Status: 200 OK with entitiy body</li>
-				</ul>
-			</td>
-			<td rowspan="2">
-				<ul>
-					<li>`GET /entities/$id`</li>
-					<li>Status 200 OK, receive JSON body of entity attributes</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Get entity attributes</td>
-			<td>
-				<ul>
-					<li>`PROPFIND /entities/$id` with XML body of attributes to fetch</li>
-					<li>Status 207 multi-status XML response with entity attributes</li>
-				</ul>
-			</td>
-		</tr>
-		<tr>
-			<td>Notes</td>
-			<td>
-				<ul>
-					<li>cannot always set attributes right away at creation time, need subsequent `PROPPATCH`</li>
-				</ul>
-			</td>
-			<td>
-				<ul>
-					<li>no concept of body vs attributes</li>
-					<li>entity can be either collection or model (for collection `/entities/$collectionId/$itemId`)</li>
-				</ul>
-			</td>
-		</tr>
-	</tbody>
+  <thead>
+    <tr>
+      <th>Operation</th>
+      <th>WebDAV</th>
+      <th>REST</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Create collection</td>
+      <td>
+        <ul>
+          <li>Predefined ID: <code>MKCOL /entities/$predefined_id</code></li>
+          <li>No predefined ID: not possible</li>
+          <li>Can set properties right away with Extended MKCOL (RFC 5689)</li>
+          <li>Status: <code>201 Created</code></li>
+        </ul>
+      </td>
+      <td rowspan="2">
+        <ul>
+          <li><code>POST /entities</code> with JSON body; response contains new ID</li>
+          <li>Status: <code>200</code>/<code>201</code> with new ID and optionally the full object</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Create entity</td>
+      <td>
+        <ul>
+          <li>Predefined ID: <code>PUT /entities/$predefined_id</code> with body</li>
+          <li>No predefined ID: <code>POST /entities</code>, receive ID via <code>Location</code></li>
+          <li>Cannot set WebDAV properties at creation; requires subsequent <code>PROPPATCH</code></li>
+          <li>Status: <code>201 Created</code></li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Update entity body</td>
+      <td>
+        <ul>
+          <li><code>PUT /entities/$predefined_id</code> with new body (no properties)</li>
+          <li>Status: <code>204 No Content</code></li>
+        </ul>
+      </td>
+      <td rowspan="2">
+        <ul>
+          <li>Full: <code>PUT /entities/$id</code> with full JSON body</li>
+          <li>Partial: <code>PATCH /entities/$id</code> with partial JSON body</li>
+          <li>Status: <code>200 OK</code></li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Update entity attributes</td>
+      <td>
+        <ul>
+          <li><code>PROPPATCH /entities/$id</code> with XML body of properties to change</li>
+          <li>Status: <code>207 Multi-Status</code></li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Delete entity</td>
+      <td colspan="2">
+        <ul>
+          <li><code>DELETE /entities/$id</code></li>
+          <li>Status: <code>204 No Content</code></li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>List entities</td>
+      <td>
+        <ul>
+          <li><code>PROPFIND /entities</code> with XML body of properties to fetch</li>
+          <li>Status: <code>207 Multi-Status</code> XML response</li>
+        </ul>
+      </td>
+      <td>
+        <ul>
+          <li><code>GET /entities</code></li>
+          <li>Status: <code>200 OK</code> JSON array</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Get entity</td>
+      <td>
+        <ul>
+          <li><code>GET /entities/$id</code></li>
+          <li>Status: <code>200 OK</code> with entity body</li>
+        </ul>
+      </td>
+      <td rowspan="2">
+        <ul>
+          <li><code>GET /entities/$id</code></li>
+          <li>Status: <code>200 OK</code> JSON body</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Get entity attributes</td>
+      <td>
+        <ul>
+          <li><code>PROPFIND /entities/$id</code> with XML body of properties to fetch</li>
+          <li>Status: <code>207 Multi-Status</code> XML response</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td>Notes</td>
+      <td>
+        <ul>
+          <li>Cannot always set properties at creation time; use subsequent <code>PROPPATCH</code></li>
+        </ul>
+      </td>
+      <td>
+        <ul>
+          <li>No separation of entity body vs. WebDAV properties</li>
+          <li>Entities can be collections or items (for collections: <code>/entities/$collectionId/$itemId</code>)</li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
 </table>
+</div>

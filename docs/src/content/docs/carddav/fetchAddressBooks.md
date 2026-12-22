@@ -1,6 +1,5 @@
 ---
 title: 'fetchAddressBooks'
-sidebar_position: 3
 description: "Discover remote CardDAV address book collections for a user principal."
 ---
 
@@ -19,8 +18,8 @@ const addressBooks = await fetchAddressBooks({
 
 ### Arguments
 
-- `account` [DAVAccount](../types/DAVAccount.md)
-- `props` [CARDDAV prop element](https://datatracker.ietf.org/doc/html/rfc6352#section-10.4.2) in [ElementCompact](../types/ElementCompact.md) form, overriding default props to fetch.
+- `account` [DAVAccount](/types/davaccount/)
+- `props` [CARDDAV prop element](https://datatracker.ietf.org/doc/html/rfc6352#section-10.4.2) in [ElementCompact](/types/elementcompact/) form, overriding default props to fetch.
 - `headers` request headers
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
@@ -32,7 +31,7 @@ when overriding props, resourcetype is required
 
 ### Return Value
 
-array of [DAVAddressBook](../types/DAVAddressBook.md)
+array of [DAVAddressBook](/types/davaddressbook/)
 
 ### Behavior
 

@@ -1,6 +1,5 @@
 ---
 title: 'createAccount'
-sidebar_position: 1
 description: "Initialize and discover a WebDAV, CalDAV, or CardDAV account structure."
 ---
 
@@ -27,14 +26,14 @@ const account = await createAccount({
 - `headersToExclude` array of keys of the headers you want to exclude
 - `fetchOptions` options to pass to underlying fetch function
 - `fetch` custom fetch implementation
-- `loadCollections` defaults to false, whether to load all collections of the account
-- `loadObjects` defaults to false, whether to load all objects of collections as well, must be used with `loadCollections` set to `true`
+- `loadCollections` defaults to `false`, whether to load all collections of the account
+- `loadObjects` defaults to `false`, whether to load all objects of discovered collections (automatically implies `loadCollections`)
 
 ### Return Value
 
-created [DAVAccount](../../types/DAVAccount.md)
+created [DAVAccount](/types/davaccount/)
 
 ### Behavior
 
-perform [serviceDiscovery](serviceDiscovery.md),[fetchHomeUrl](fetchHomeUrl.md), [fetchPrincipalUrl](fetchPrincipalUrl.md) for account information gathering.
+perform [serviceDiscovery](/webdav/account/servicediscovery/),[fetchHomeUrl](/webdav/account/fetchhomeurl/), [fetchPrincipalUrl](/webdav/account/fetchprincipalurl/) for account information gathering.
 make fetch collections & fetch objects requests depend on options.
