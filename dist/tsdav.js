@@ -2836,6 +2836,28 @@ const assertDAVResponses = (responses, context) => {
 	const failed = responses.find((response) => !response.ok || response.status >= 400);
 	if (failed) throw new Error(`${context}: ${failed.status} ${failed.statusText}`);
 };
+const assertDAVMultistatus = (responses, context) => {
+	assertDAVResponses(responses, context);
+	if (responses.some((response) => response.raw != null && !response.raw.multistatus)) throw new Error(`${context}: expected a DAV multistatus response`);
+	if (responses.some((response) => response.raw?.multistatus?.response && (typeof response.href !== "string" || !response.href))) throw new Error(`${context}: missing href in DAV response`);
+};
+/**
+* Select the target response from a Depth: 0 PROPFIND.
+*
+* Per RFC 4918 §9.1 and §10.2, a Depth: 0 PROPFIND applies only to the
+* Request-URI. Some servers (e.g. cPanel CalDAV on principal URLs) return a
+* single 207 response whose `<D:href>` does not match the Request-URI.
+* Prefer an href match, and fall back to the lone response when only one was
+* returned (ignoring empty `<D:multistatus/>` wrappers).
+*/
+const findDepthZeroResponse = (responses, targetUrl) => {
+	const matched = responses.find((response) => urlMatches(targetUrl, response.href, targetUrl) || urlMatches(targetUrl, response.href, ensureTrailingSlash(targetUrl)));
+	if (matched) return matched;
+	if (responses.length !== 1) return void 0;
+	const [only] = responses;
+	if (only.raw?.multistatus && !only.raw.multistatus.response) return;
+	return only;
+};
 const assertDAVDiscovery = (responses, context) => {
 	assertDAVResponses(responses, context);
 	for (const response of responses) {
@@ -3137,7 +3159,7 @@ const makeCollection = async (params) => {
 };
 const supportedReportSet = async (params) => {
 	const { collection, headers, headersToExclude, fetchOptions = {}, fetch: fetchOverride } = params;
-	const supportedReport = (await propfind({
+	const res = await propfind({
 		url: collection.url,
 		props: { [`d:supported-report-set`]: {} },
 		depth: "0",
@@ -3145,13 +3167,14 @@ const supportedReportSet = async (params) => {
 		headersToExclude,
 		fetchOptions,
 		fetch: fetchOverride
-	}))[0]?.props?.supportedReportSet?.supportedReport;
+	});
+	const supportedReport = findDepthZeroResponse(res, collection.url)?.props?.supportedReportSet?.supportedReport;
 	if (!supportedReport) return [];
 	return (Array.isArray(supportedReport) ? supportedReport : [supportedReport]).map((sr) => sr?.report ? Object.keys(sr.report).find((key) => !key.startsWith("_")) : void 0).filter((name) => typeof name === "string" && name.length > 0);
 };
 const isCollectionDirty = async (params) => {
 	const { collection, headers, headersToExclude, fetchOptions = {}, fetch: fetchOverride } = params;
-	const res = (await propfind({
+	const responses = await propfind({
 		url: collection.url,
 		props: { [`cs:getctag`]: {} },
 		depth: "0",
@@ -3159,10 +3182,12 @@ const isCollectionDirty = async (params) => {
 		headersToExclude,
 		fetchOptions,
 		fetch: fetchOverride
-	})).find((r) => collectionUrlMatches(collection.url, r.href));
+	});
+	const res = findDepthZeroResponse(responses, collection.url);
 	if (!res) throw new Error("Collection does not exist on server");
 	const unavailableCtag = res.propStats?.length && res.propStats.every((stat) => stat.status === 404 && hasOwn(stat.props, "getctag"));
 	if (!res.ok && !unavailableCtag) throw new Error(`Collection status check failed: ${res.status} ${res.statusText}`);
+	if (res.raw != null && !res.raw.multistatus) throw new Error("Collection status check failed: expected a DAV multistatus response");
 	const remoteCtag = getDAVText(res.props?.getctag);
 	return {
 		isDirty: collection.ctag == null || remoteCtag == null || `${collection.ctag}` !== `${remoteCtag}`,
@@ -3230,13 +3255,13 @@ const smartCollectionSync = async (params) => {
 			result = await requestSync(syncToken);
 		}
 		const isObjectResponse = (r) => {
-			return typeof r.href === "string" && getDAVUrlKey(r.href, collection.url) !== getDAVUrlKey(collection.url, collection.url) && !r.props?.resourcetype?.collection;
+			return typeof r.href === "string" && getDAVUrlKey(r.href, collection.url) !== getDAVUrlKey(collection.url, collection.url) && !hasOwn(r.props?.resourcetype ?? {}, "collection");
 		};
 		const isDeletedObjectResponse = (r) => r.status === 404 && !r.propStats?.length && isObjectResponse(r);
 		const isUnavailableEtagPropStat = (r) => Boolean(r.propStats?.length) && isObjectResponse(r) && Boolean(r.propStats?.every((stat) => stat.status === 404 && hasOwn(stat.props, "getetag") && Object.keys(stat.props).every((k) => k === "getetag" || k.startsWith("_"))));
 		const errorResponse = result.find((r) => (!r.ok || r.status >= 400) && !isDeletedObjectResponse(r) && !isUnavailableEtagPropStat(r));
 		if (errorResponse) throw new Error(`Collection sync failed: ${errorResponse.status} ${errorResponse.statusText}`);
-		if (result.some((response) => response.raw && !response.raw.multistatus)) throw new Error("Collection sync failed: expected a DAV multistatus response");
+		if (result.some((response) => response.raw != null && !response.raw.multistatus)) throw new Error("Collection sync failed: expected a DAV multistatus response");
 		if (result.some((response) => response.raw?.multistatus?.response && (typeof response.href !== "string" || !response.href))) throw new Error("Collection sync failed: missing href in DAV response");
 		const objectResponses = result.filter(isObjectResponse);
 		const changedObjectUrls = objectResponses.filter((o) => !isDeletedObjectResponse(o)).map((r) => r.href);
@@ -3456,20 +3481,37 @@ const fetchVCards = async (params) => {
 	const collectionUrlKey = getDAVUrlKey(addressBook.url, addressBook.url);
 	const collectionBaseUrl = ensureTrailingSlash(addressBook.url);
 	let initialResponses = [];
-	if (!objectUrls) initialResponses = await addressBookQuery({
-		url: addressBook.url,
-		props: {
-			[`d:getetag`]: {},
-			...!useMultiGet ? { [`card:address-data`]: {} } : {}
-		},
-		depth: "1",
-		headers: excludeHeaders(headers, headersToExclude),
-		headersToExclude,
-		fetchOptions,
-		fetch: fetchOverride
-	});
+	if (!objectUrls) {
+		if (useMultiGet) {
+			initialResponses = await propfind({
+				url: addressBook.url,
+				props: {
+					[`d:getetag`]: {},
+					[`d:resourcetype`]: {}
+				},
+				depth: "1",
+				headers: excludeHeaders(headers, headersToExclude),
+				headersToExclude,
+				fetchOptions,
+				fetch: fetchOverride
+			});
+			assertDAVMultistatus(initialResponses, "VCard fetch failed");
+		} else initialResponses = await addressBookQuery({
+			url: addressBook.url,
+			props: {
+				[`d:getetag`]: {},
+				[`card:address-data`]: {}
+			},
+			depth: "1",
+			headers: excludeHeaders(headers, headersToExclude),
+			headersToExclude,
+			fetchOptions,
+			fetch: fetchOverride
+		});
+	}
 	const filteredInitialResponses = objectUrls ? [] : initialResponses.flatMap((res) => {
 		if (typeof res.href !== "string" || res.href.trim().length === 0) return [];
+		if (hasOwn(res.props?.resourcetype ?? {}, "collection")) return [];
 		const fullUrl = new URL(res.href, collectionBaseUrl).href;
 		if (getDAVUrlKey(fullUrl, addressBook.url) === collectionUrlKey) return [];
 		return urlFilter(fullUrl) ? [{
@@ -3602,7 +3644,7 @@ const fetchCalendarUserAddresses = async (params) => {
 	const requiredFields = ["principalUrl", "rootUrl"];
 	if (!hasFields(account, requiredFields)) throw new Error(`account must have ${findMissingFieldNames(account, requiredFields)} before fetchUserAddresses`);
 	debug$3(`Fetch user addresses from ${account.principalUrl}`);
-	const matched = (await propfind({
+	const responses = await propfind({
 		url: account.principalUrl,
 		props: { [`c:calendar-user-address-set`]: {} },
 		depth: "0",
@@ -3610,8 +3652,9 @@ const fetchCalendarUserAddresses = async (params) => {
 		headersToExclude,
 		fetchOptions,
 		fetch: fetchOverride
-	})).find((r) => urlMatches(account.principalUrl, r.href, account.principalUrl));
-	if (!matched || !matched.ok) throw new Error("cannot find calendarUserAddresses");
+	});
+	const matched = findDepthZeroResponse(responses, account.principalUrl);
+	if (!matched || !matched.ok || matched.raw != null && !matched.raw.multistatus) throw new Error("cannot find calendarUserAddresses");
 	const rawHrefs = matched?.props?.calendarUserAddressSet?.href;
 	let hrefArray = [];
 	if (Array.isArray(rawHrefs)) hrefArray = rawHrefs;
@@ -3766,6 +3809,7 @@ const fetchCalendarObjects = async (params) => {
 			} } } : {}
 		}
 	} }];
+	const calendarUrlKey = getDAVUrlKey(calendar.url, calendar.url);
 	const calendarBaseUrl = ensureTrailingSlash(calendar.url);
 	const expandProps = expand && timeRange ? { [`c:expand`]: { _attributes: {
 		start: `${new Date(timeRange.start).toISOString().slice(0, 19).replace(/[-:.]/g, "")}Z`,
@@ -3787,13 +3831,15 @@ const fetchCalendarObjects = async (params) => {
 	});
 	const filteredInitialResponses = objectUrls ? [] : initialResponses.flatMap((res) => {
 		if (typeof res.href !== "string" || res.href.trim().length === 0) return [];
+		if (hasOwn(res.props?.resourcetype ?? {}, "collection")) return [];
 		const fullUrl = new URL(res.href, calendarBaseUrl).href;
+		if (getDAVUrlKey(fullUrl, calendar.url) === calendarUrlKey) return [];
 		return urlFilter(fullUrl) ? [{
 			res,
 			fullUrl
 		}] : [];
 	});
-	const calendarObjectUrls = (objectUrls ? objectUrls.filter((url) => typeof url === "string" && url.trim().length > 0).map((url) => new URL(url, calendarBaseUrl).href).filter(urlFilter) : filteredInitialResponses.map(({ fullUrl }) => fullUrl)).map((url) => {
+	const calendarObjectUrls = (objectUrls ? objectUrls.filter((url) => typeof url === "string" && url.trim().length > 0).map((url) => new URL(url, calendarBaseUrl).href).filter((url) => getDAVUrlKey(url, calendar.url) !== calendarUrlKey).filter(urlFilter) : filteredInitialResponses.map(({ fullUrl }) => fullUrl)).map((url) => {
 		const parsedUrl = new URL(url);
 		return `${parsedUrl.pathname}${parsedUrl.search}`;
 	});
@@ -4548,7 +4594,7 @@ const fetchPrincipalUrl = async (params) => {
 	const requiredFields = ["rootUrl"];
 	if (!hasFields(account, requiredFields)) throw new Error(`account must have ${findMissingFieldNames(account, requiredFields)} before fetchPrincipalUrl`);
 	debug$1(`Fetching principal url from path ${account.rootUrl}`);
-	const [response] = await propfind({
+	const responses = await propfind({
 		url: account.rootUrl,
 		props: { [`d:current-user-principal`]: {} },
 		depth: "0",
@@ -4557,7 +4603,8 @@ const fetchPrincipalUrl = async (params) => {
 		fetchOptions,
 		fetch: fetchOverride
 	});
-	if (!response?.ok) {
+	const response = findDepthZeroResponse(responses, account.rootUrl);
+	if (!response?.ok || response.raw != null && !response.raw.multistatus) {
 		debug$1(`Fetch principal url failed: ${response?.statusText ?? "empty response"}`);
 		if (response?.status === 401) throw new Error(`Invalid credentials: PROPFIND ${account.rootUrl} returned 401 Unauthorized`);
 		throw new Error("cannot find principalUrl");
@@ -4584,8 +4631,8 @@ const fetchHomeUrl = async (params) => {
 		fetchOptions,
 		fetch: fetchOverride
 	});
-	const matched = responses.find((r) => urlMatches(account.principalUrl, r.href, account.principalUrl));
-	if (!matched || !matched.ok) {
+	const matched = findDepthZeroResponse(responses, account.principalUrl);
+	if (!matched || !matched.ok || matched.raw != null && !matched.raw.multistatus) {
 		debug$1(`Fetch home url failed with status ${matched?.statusText} and error ${JSON.stringify(responses.map((r) => r.error))}`);
 		throw new Error("cannot find homeUrl");
 	}

@@ -1,3 +1,11 @@
+## v2.5.3
+
+##### bug fixes
+
+- list address book vCards with `PROPFIND` (`Depth: 1`) instead of `addressbook-query` in `fetchVCards` when using multi-get (fixing empty results on OX App Suite / mailbox.org and including vCards without `FN`), while keeping the single-query `useMultiGet: false` path and validating multistatus listing responses; thanks to [@gasteigerjo](https://github.com/gasteigerjo) for [#288](https://github.com/natelindev/tsdav/pull/288)
+- accept a lone `Depth: 0` `PROPFIND` response when its `<D:href>` does not match the Request-URI (RFC 4918 §9.1 / §10.2), fixing cPanel CalDAV discovery in `fetchHomeUrl` and `fetchCalendarUserAddresses` as well as sibling `Depth: 0` helpers (`fetchPrincipalUrl`, `supportedReportSet`, `isCollectionDirty`), while rejecting empty `<D:multistatus/>`, non-multistatus HTTP 200 responses, and unmatched multi-response payloads; thanks to [@neo773](https://github.com/neo773) for reporting [#291](https://github.com/natelindev/tsdav/issues/291) ([#292](https://github.com/natelindev/tsdav/pull/292))
+- filter collection self-entries and sub-collections in `fetchCalendarObjects` (mirroring `fetchVCards`) so permissive `urlFilter` predicates do not pass collection URLs into `calendar-multiget`, and harden `smartCollectionSync` collection and empty-body multistatus checks ([#292](https://github.com/natelindev/tsdav/pull/292))
+
 ## v2.5.2
 
 ##### bug fixes
