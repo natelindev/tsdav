@@ -42,4 +42,4 @@ Example of calendar user address:
 
 ### Behavior
 
-send calendar-user-address-set PROPFIND request and extract user addresses set from xml response
+Sends a `Depth: 0` `PROPFIND` request for `calendar-user-address-set` to `account.principalUrl` and extracts the user addresses from the multistatus XML response. Like [fetchHomeUrl](/webdav/account/fetchhomeurl/), it prefers an `href` matching `account.principalUrl` and accepts a lone `Depth: 0` multistatus response when the server returns a canonicalized or mislabeled `href`.

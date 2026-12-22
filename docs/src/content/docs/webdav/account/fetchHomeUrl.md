@@ -35,4 +35,4 @@ resource home set url
 
 ### Behavior
 
-send calendar-home-set or addressbook-home-set (based on accountType) PROPFIND request and extract resource home set url from xml response
+Sends a `Depth: 0` `PROPFIND` request for `calendar-home-set` or `addressbook-home-set` (based on `accountType`) to `account.principalUrl` and extracts the resource home-set URL from the multistatus XML response. It prefers a response whose `href` matches `account.principalUrl`, and per RFC 4918 accepts a lone `Depth: 0` multistatus response even if the server labels its `href` differently (for example cPanel CalDAV returning `/`).
