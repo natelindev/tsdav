@@ -604,18 +604,64 @@ describe('fetchHomeUrl', () => {
     ).rejects.toThrow('account must have principalUrl before fetchHomeUrl');
   });
 
-  it('should throw when propfind response has no match', async () => {
+  it('should accept a lone Depth: 0 propfind response with a mismatched href (e.g. cPanel)', async () => {
+    const mockFetch = vi.fn().mockResolvedValue(
+      buildResponse({
+        status: 207,
+        body: `<?xml version="1.0" encoding="UTF-8"?>
+<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+  <D:response>
+    <D:href>/</D:href>
+    <D:propstat>
+      <D:prop>
+        <C:calendar-home-set>
+          <D:href>/calendars/user@example.com/</D:href>
+        </C:calendar-home-set>
+      </D:prop>
+      <D:status>HTTP/1.1 200 OK</D:status>
+    </D:propstat>
+  </D:response>
+</D:multistatus>`,
+        headers: { 'content-type': 'text/xml; charset="UTF-8"' },
+      }),
+    );
+
+    const result = await fetchHomeUrl({
+      account: {
+        serverUrl: 'https://example.com:2080/',
+        rootUrl: 'https://example.com:2080/',
+        principalUrl: 'https://example.com:2080/principals/user@example.com/',
+        accountType: 'caldav',
+      },
+      fetch: mockFetch,
+    });
+
+    expect(result).toBe('https://example.com:2080/calendars/user@example.com/');
+  });
+
+  it('should throw when a multi-response propfind has no match for principalUrl', async () => {
     const mockFetch = vi.fn().mockResolvedValue(
       buildResponse({
         status: 207,
         body: `<?xml version="1.0" encoding="utf-8"?>
 <d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
   <d:response>
-    <d:href>/other/</d:href>
+    <d:href>/other-a/</d:href>
     <d:propstat>
       <d:prop>
         <c:calendar-home-set>
           <d:href>/calendars/user1/</d:href>
+        </c:calendar-home-set>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/other-b/</d:href>
+    <d:propstat>
+      <d:prop>
+        <c:calendar-home-set>
+          <d:href>/calendars/user2/</d:href>
         </c:calendar-home-set>
       </d:prop>
       <d:status>HTTP/1.1 200 OK</d:status>
@@ -635,6 +681,44 @@ describe('fetchHomeUrl', () => {
           accountType: 'caldav',
         },
         fetch: mockFetch,
+      }),
+    ).rejects.toThrow('cannot find homeUrl');
+  });
+
+  it('should throw on empty multistatus or non-multistatus response', async () => {
+    await expect(
+      fetchHomeUrl({
+        account: {
+          serverUrl: 'https://example.com/',
+          rootUrl: 'https://example.com/',
+          principalUrl: 'https://example.com/principals/user1/',
+          accountType: 'caldav',
+        },
+        fetch: vi.fn().mockResolvedValue(
+          buildResponse({
+            status: 207,
+            body: `<?xml version="1.0" encoding="utf-8"?><d:multistatus xmlns:d="DAV:"/>`,
+            headers: { 'content-type': 'application/xml' },
+          }),
+        ),
+      }),
+    ).rejects.toThrow('cannot find homeUrl');
+
+    await expect(
+      fetchHomeUrl({
+        account: {
+          serverUrl: 'https://example.com/',
+          rootUrl: 'https://example.com/',
+          principalUrl: 'https://example.com/principals/user1/',
+          accountType: 'caldav',
+        },
+        fetch: vi.fn().mockResolvedValue(
+          buildResponse({
+            status: 200,
+            body: '<html>login</html>',
+            headers: { 'content-type': 'text/html' },
+          }),
+        ),
       }),
     ).rejects.toThrow('cannot find homeUrl');
   });
