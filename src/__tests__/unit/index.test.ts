@@ -50,6 +50,7 @@ describe('tsdav public exports', () => {
 
   it('should export auth and request helpers', () => {
     expect(typeof tsdav.getBasicAuthHeaders).toBe('function');
+    expect(typeof tsdav.getDigestAuthHeaders).toBe('function');
     expect(typeof tsdav.getBearerAuthHeaders).toBe('function');
     expect(typeof tsdav.getOauthHeaders).toBe('function');
     expect(typeof tsdav.fetchOauthTokens).toBe('function');

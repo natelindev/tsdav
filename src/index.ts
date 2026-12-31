@@ -83,6 +83,7 @@ export {
 
 export {
   getBasicAuthHeaders,
+  getDigestAuthHeaders,
   getBearerAuthHeaders,
   getOauthHeaders,
   fetchOauthTokens,

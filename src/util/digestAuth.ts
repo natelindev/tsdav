@@ -18,7 +18,7 @@ const debug = getLogger('tsdav:digestAuth');
 
 type AuthChallenge = { scheme: string; params: Record<string, string> };
 
-type DigestAlgorithm = 'MD5' | 'MD5-SESS' | 'SHA-256' | 'SHA-256-SESS';
+type DigestAlgorithm = (typeof SUPPORTED_ALGORITHMS)[number];
 
 export type DigestChallenge = {
   realm: string;
@@ -100,7 +100,14 @@ export const parseAuthenticateHeader = (value: string): AuthChallenge[] => {
   return challenges;
 };
 
-const SUPPORTED_ALGORITHMS: DigestAlgorithm[] = ['SHA-256', 'SHA-256-SESS', 'MD5', 'MD5-SESS'];
+const SUPPORTED_ALGORITHMS = [
+  'SHA-512-256',
+  'SHA-512-256-SESS',
+  'SHA-256',
+  'SHA-256-SESS',
+  'MD5',
+  'MD5-SESS',
+] as const;
 
 const toDigestChallenge = (params: Record<string, string>): DigestChallenge | undefined => {
   const algorithm = (params.algorithm ?? 'MD5').toUpperCase() as DigestAlgorithm;
@@ -137,7 +144,8 @@ export const selectDigestChallenge = (
   {
     unlessBasic = false,
     allowSHA256 = true,
-  }: { unlessBasic?: boolean; allowSHA256?: boolean } = {},
+    allowSHA512_256 = false,
+  }: { unlessBasic?: boolean; allowSHA256?: boolean; allowSHA512_256?: boolean } = {},
 ): DigestChallenge | undefined => {
   const challenges = parseAuthenticateHeader(header ?? '');
   if (unlessBasic && challenges.some(({ scheme }) => scheme === 'basic')) {
@@ -147,7 +155,8 @@ export const selectDigestChallenge = (
     .filter(({ scheme }) => scheme === 'digest')
     .map(({ params }) => toDigestChallenge(params))
     .filter((challenge): challenge is DigestChallenge => challenge != null)
-    .filter((challenge) => allowSHA256 || !challenge.algorithm.startsWith('SHA'))
+    .filter((challenge) => allowSHA256 || !challenge.algorithm.startsWith('SHA-256'))
+    .filter((challenge) => allowSHA512_256 || !challenge.algorithm.startsWith('SHA-512-256'))
     .sort(
       (a, b) =>
         SUPPORTED_ALGORITHMS.indexOf(a.algorithm) - SUPPORTED_ALGORITHMS.indexOf(b.algorithm),
@@ -183,15 +192,6 @@ const getCrypto = (algorithm?: DigestAlgorithm): Crypto => {
   return crypto;
 };
 
-const hash = async (algorithm: DigestAlgorithm, data: string): Promise<string> =>
-  algorithm.startsWith('MD5')
-    ? md5(data)
-    : toHex(
-        new Uint8Array(
-          await getCrypto(algorithm).subtle.digest('SHA-256', new TextEncoder().encode(data)),
-        ),
-      );
-
 const quote = (value: string): string => `"${value.replace(/["\\]/g, '\\$&')}"`;
 
 // RFC 7616 §3.4.4: a username that is not printable ASCII is sent as an
@@ -204,30 +204,52 @@ const usernameField = (username: string): string =>
         (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
       )}`;
 
+type DigestRequest = {
+  username: string;
+  password: string;
+  method: string;
+  /** Request target, including the query string. */
+  uri: string;
+  /** Number of requests signed with this nonce, starting at 1. */
+  nc: number;
+  cnonce: string;
+  /** SHA-512/256 of UTF-8 input as 64 lowercase hex digits. Input can include the password. */
+  sha512_256?: (data: string) => string | Promise<string>;
+};
+
 /**
  * Compute the `Authorization` header value for one request (RFC 7616 §3.4;
  * RFC 2069 form when the challenge carries no qop).
  */
-export const buildDigestAuthorization = async (params: {
-  challenge: DigestChallenge;
-  username: string;
-  password: string;
-  method: string;
-  uri: string;
-  nc: number;
-  cnonce: string;
-}): Promise<string> => {
+export const buildDigestAuthorization = async (
+  params: DigestRequest & { challenge: DigestChallenge },
+): Promise<string> => {
   const { challenge, username, password, method, uri, cnonce } = params;
   const { realm, nonce, qop, algorithm } = challenge;
   const nc = params.nc.toString(16).padStart(8, '0');
 
-  let ha1 = await hash(algorithm, `${username}:${realm}:${password}`);
+  const hash = async (data: string): Promise<string> => {
+    if (algorithm.startsWith('MD5')) return md5(data);
+    if (algorithm.startsWith('SHA-512-256')) {
+      const digest = await params.sha512_256?.(data);
+      if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest)) {
+        throw new TypeError('tsdav: SHA-512-256 requires 64 lowercase hex digits');
+      }
+      return digest;
+    }
+    const bytes = await getCrypto(algorithm).subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(data),
+    );
+    return toHex(new Uint8Array(bytes));
+  };
+
+  let ha1 = await hash(`${username}:${realm}:${password}`);
   if (algorithm.endsWith('-SESS')) {
-    ha1 = await hash(algorithm, `${ha1}:${nonce}:${cnonce}`);
+    ha1 = await hash(`${ha1}:${nonce}:${cnonce}`);
   }
-  const ha2 = await hash(algorithm, `${method}:${uri}`);
+  const ha2 = await hash(`${method}:${uri}`);
   const response = await hash(
-    algorithm,
     qop ? `${ha1}:${nonce}:${nc}:${cnonce}:${qop}:${ha2}` : `${ha1}:${nonce}:${ha2}`,
   );
 
@@ -242,6 +264,28 @@ export const buildDigestAuthorization = async (params: {
     ...(challenge.opaque != null ? [`opaque=${quote(challenge.opaque)}`] : []),
   ];
   return `Digest ${fields.join(', ')}`;
+};
+
+/**
+ * Answer one WWW-Authenticate challenge for a custom transport. The caller
+ * checks the target origin, manages nonce counts and decides whether to retry.
+ * Returns undefined when the header has no supported Digest challenge.
+ */
+export const getDigestAuthHeaders = async (
+  params: DigestRequest & { wwwAuthenticate: string | null },
+): Promise<{ authorization: string } | undefined> => {
+  const challenge = selectDigestChallenge(params.wwwAuthenticate, {
+    allowSHA256: !!globalThis.crypto?.subtle,
+    allowSHA512_256: !!params.sha512_256,
+  });
+  if (!challenge) return undefined;
+  if (challenge.qop) {
+    if (!Number.isInteger(params.nc) || params.nc < 1 || params.nc > 0xffffffff) {
+      throw new RangeError('tsdav: Digest nonce count must be an integer from 1 to 0xffffffff');
+    }
+    if (!params.cnonce) throw new TypeError('tsdav: Digest qop=auth requires a cnonce');
+  }
+  return { authorization: await buildDigestAuthorization({ ...params, challenge }) };
 };
 
 const createCnonce = (): string => toHex(getCrypto().getRandomValues(new Uint8Array(16)));

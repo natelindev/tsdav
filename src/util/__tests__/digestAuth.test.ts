@@ -5,6 +5,7 @@ import {
   buildDigestAuthorization,
   createDigestAuthState,
   createDigestFetch,
+  getDigestAuthHeaders,
   parseAuthenticateHeader,
   selectDigestChallenge,
 } from '../digestAuth';
@@ -195,6 +196,71 @@ describe('buildDigestAuthorization', () => {
       challenge,
     });
     expect(header).toContain('username="a\\"b\\\\c",');
+  });
+});
+
+describe('getDigestAuthHeaders', () => {
+  const request = { ...credentials, method: 'REPORT', uri: '/dav/?a=b', nc: 1, cnonce: 'c' };
+  const challenge = (algorithm: string) =>
+    `Digest realm="r", nonce="n", qop="auth", algorithm=${algorithm}`;
+
+  it('lets a custom transport answer a mixed challenge for the exact request target', async () => {
+    const server = createDigestServer({ ...credentials, offerBasic: true, handle: multistatus });
+    const url = `https://dav.test${request.uri}`;
+    const init = { method: request.method, body: '<calendar-query/>' };
+    const response = await server.fetch(url, init);
+    const headers = await getDigestAuthHeaders({
+      ...request,
+      wwwAuthenticate: response.headers.get('www-authenticate'),
+    });
+    expect((await server.fetch(url, { ...init, headers })).status).toBe(207);
+  });
+
+  it('ignores unsupported challenges and only uses SHA-512-256 when provided', async () => {
+    for (const wwwAuthenticate of [null, 'Basic realm="r"', challenge('SHA-512-256')]) {
+      expect(await getDigestAuthHeaders({ ...request, wwwAuthenticate })).toBeUndefined();
+    }
+    const headers = await getDigestAuthHeaders({
+      ...request,
+      wwwAuthenticate: `${challenge('SHA-512-256')}, ${challenge('SHA-256')}`,
+    });
+    expect(headers?.authorization).toContain('algorithm=SHA-256,');
+  });
+
+  it('requires a valid nonce count and cnonce when qop is present', async () => {
+    const params = { ...request, wwwAuthenticate: challenge('MD5') };
+    for (const nc of [0, 0.5, 0x100000000]) {
+      await expect(getDigestAuthHeaders({ ...params, nc })).rejects.toThrow(RangeError);
+    }
+    await expect(getDigestAuthHeaders({ ...params, cnonce: '' })).rejects.toThrow('cnonce');
+  });
+
+  it.each(['SHA-512-256', 'SHA-512-256-sess'])(
+    'prefers %s when a hash function is supplied for this request',
+    async (algorithm) => {
+      const hash = (data: string) => createHash('sha512-256').update(data).digest('hex');
+      const headers = await getDigestAuthHeaders({
+        ...request,
+        wwwAuthenticate: `${challenge('SHA-256')}, ${challenge(algorithm)}`,
+        sha512_256: async (data) => hash(data),
+      });
+      const key = hash('digestuser:r:digest-test-pw');
+      const ha1 = algorithm.endsWith('-sess') ? hash(`${key}:n:c`) : key;
+      expect(parseDigestParams(headers?.authorization ?? '')).toMatchObject({
+        algorithm,
+        response: hash(`${ha1}:n:00000001:c:auth:${hash('REPORT:/dav/?a=b')}`),
+      });
+    },
+  );
+
+  it('rejects invalid digest output without retrying a different algorithm', async () => {
+    await expect(
+      getDigestAuthHeaders({
+        ...request,
+        wwwAuthenticate: `${challenge('SHA-512-256')}, ${challenge('MD5')}`,
+        sha512_256: () => 'invalid',
+      }),
+    ).rejects.toThrow('SHA-512-256');
   });
 });
 

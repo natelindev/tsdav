@@ -1,6 +1,7 @@
 import {
   DAVClient,
   createDAVClient,
+  getDigestAuthHeaders,
   syncCalendars,
   makeCollection,
   DAVCalendar,
@@ -36,6 +37,15 @@ const genericDetailed: Promise<SmartCollectionSyncDetailedResult<typeof collecti
 const callback: NonNullable<DAVCalendar['objectMultiGet']> = client.calendarMultiGet;
 const propStat: DAVPropStat = { props: {}, status: 404, statusText: 'Not Found', ok: false };
 const namedExport: typeof client.makeCollection = makeCollection;
+const digestHeaders: Promise<{ authorization: string } | undefined> = getDigestAuthHeaders({
+  wwwAuthenticate: new Headers().get('www-authenticate'),
+  username: 'user',
+  password: 'password',
+  method: 'PROPFIND',
+  uri: '/calendar/',
+  nc: 1,
+  cnonce: 'c',
+});
 
 async function factory() {
   const functional = await createDAVClient({ serverUrl: 'https://example.com/', credentials: {} });
@@ -59,5 +69,6 @@ void [
   callback,
   propStat,
   namedExport,
+  digestHeaders,
   factory,
 ];

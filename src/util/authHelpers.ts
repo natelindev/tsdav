@@ -7,6 +7,8 @@ import { mergeHeaders } from './requestHelpers';
 import { findMissingFieldNames, hasFields } from './typeHelpers';
 import { getTokenExpiration, isTokenUnexpired } from './tokenExpiry';
 
+export { getDigestAuthHeaders } from './digestAuth';
+
 const debug = getLogger('tsdav:authHelper');
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const NON_LATIN1_BASIC_AUTH_MESSAGE =
