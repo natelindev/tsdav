@@ -206,10 +206,45 @@ even when username/password are present. This legacy option leaves challenge han
 to you. Explicit `Authorization` headers in request headers or `fetchOptions.headers`
 also bypass automatic negotiation, and `headersToExclude: ['Authorization']` disables it.
 
-`qop=auth-int`, SHA-512-256, username hashing (`userhash`), and `-sess` without `qop`
-are not implemented. Credentials are hashed as UTF-8. `Authentication-Info`/`nextnonce`
+The clients do not support `qop=auth-int`, SHA-512-256, username hashing (`userhash`),
+or `-sess` without `qop`. Credentials are hashed as UTF-8. `Authentication-Info`/`nextnonce`
 is not processed; nonce rotation is handled by the next 401. Stream request bodies are
 not retried. Use HTTPS to protect authentication and calendar/contact data in transit.
+
+### getDigestAuthHeaders
+
+Use this helper if your transport handles the 401 response itself. It selects a
+supported Digest challenge from `WWW-Authenticate`, even when the server also offers
+Basic. It resolves to `{ authorization: string }` or `undefined` if no supported
+challenge is present. It makes no requests and keeps no session state.
+
+This Node.js example answers a fresh nonce for a REPORT request.
+
+```ts
+import { createHash, randomBytes } from 'node:crypto';
+import { getDigestAuthHeaders } from 'tsdav';
+
+const headers = await getDigestAuthHeaders({
+  wwwAuthenticate: 'Digest realm="dav", nonce="n", qop="auth", algorithm=SHA-512-256',
+  username: 'user',
+  password: 'password',
+  method: 'REPORT',
+  uri: '/calendars/user/work/?expand=true',
+  nc: 1,
+  cnonce: randomBytes(16).toString('hex'),
+  sha512_256: (data) => createHash('sha512-256').update(data).digest('hex'),
+});
+```
+
+In a transport, pass `response.headers.get('www-authenticate')` after checking the
+challenge came from the intended origin. Sign the exact method and path including
+the query string. Only retry requests with replayable bodies. Increment `nc` for
+each use of the same nonce and keep the same `cnonce` for a `-sess` session.
+
+The optional `sha512_256` callback enables SHA-512-256 and SHA-512-256-sess for
+this call. These take precedence over SHA-256 and MD5. Supply a trusted local
+function that hashes its input as UTF-8 and returns 64 lowercase hex digits
+or a promise for that string. Its input can include the password.
 
 ### DigestUnsupportedError
 
